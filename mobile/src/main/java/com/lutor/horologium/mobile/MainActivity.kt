@@ -63,6 +63,12 @@ sealed interface Route {
     data class Edit(val id: String?) : Route
 }
 
+/** Damit ein geöffneter Editor erhalten bleibt (Falten/Drehen, Rückkehr aus der Tonauswahl). */
+val RouteSaver = androidx.compose.runtime.saveable.Saver<Route?, String>(
+    save = { r -> when (r) { is Route.Edit -> "edit:" + (r.id ?: ""); null -> "" } },
+    restore = { s -> if (s.startsWith("edit:")) Route.Edit(s.removePrefix("edit:").ifEmpty { null }) else null },
+)
+
 class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); com.lutor.horologium.shared.I18n.refreshClock(this) }
 
@@ -93,7 +99,7 @@ class MainActivity : ComponentActivity() {
 fun HoroRoot(open: String?, dynamic: Boolean, setDynamic: (Boolean) -> Unit) {
     val ctx = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(Tab.WECKER) }
-    var route by remember { mutableStateOf<Route?>(null) }
+    var route by rememberSaveable(stateSaver = RouteSaver) { mutableStateOf<Route?>(null) }
     var settings by remember { mutableStateOf(false) }
     LaunchedEffect(open) { when (open) { "sleep" -> tab = Tab.SCHLAF; "sync" -> tab = Tab.WECKER; "timer" -> tab = Tab.TIMER } }
 

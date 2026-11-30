@@ -70,6 +70,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.produceState
+import com.lutor.horologium.shared.HJson
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -92,14 +96,40 @@ import kotlinx.coroutines.launch
 
 private enum class Sub { NONE, TONE, WATCH_TONE }
 
+private val AlarmSaver = androidx.compose.runtime.saveable.Saver<Alarm, String>(
+    save = { HJson.encodeToString(Alarm.serializer(), it) },
+    restore = { HJson.decodeFromString(Alarm.serializer(), it) },
+)
+
+/** Ein Weckton des Handys aus dem RingtoneManager. */
+private data class PhoneTone(val title: String, val uri: String)
+
+/** Alle Wecktöne (und Klingeltöne) des Handys – direkt in der App, ohne die Systemauswahl. */
+private fun loadPhoneTones(ctx: android.content.Context): List<PhoneTone> {
+    val out = LinkedHashMap<String, PhoneTone>()
+    for (type in intArrayOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE)) {
+        runCatching {
+            val rm = RingtoneManager(ctx).apply { setType(type) }
+            val c = rm.cursor
+            while (c.moveToNext()) {
+                val title = c.getString(RingtoneManager.TITLE_COLUMN_INDEX) ?: continue
+                val uri = rm.getRingtoneUri(c.position)?.toString() ?: continue
+                if (uri !in out) out[uri] = PhoneTone(title, uri)
+            }
+        }
+    }
+    return out.values.toList()
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditorScreen(id: String?, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val store = Store.get(ctx)
     val isNew = id == null || store.alarm(id) == null
-    var a by remember { mutableStateOf(id?.let { store.alarm(it) } ?: store.newAlarm(7, 0).copy(days = setOf(1, 2, 3, 4, 5))) }
-    var sub by remember { mutableStateOf(Sub.NONE) }
+    // rememberSaveable: Änderungen gehen nicht verloren, wenn Android die App beim Öffnen der Tonauswahl neu aufbaut.
+    var a by rememberSaveable(stateSaver = AlarmSaver) { mutableStateOf(id?.let { store.alarm(it) } ?: store.newAlarm(7, 0).copy(days = setOf(1, 2, 3, 4, 5))) }
+    var sub by rememberSaveable { mutableStateOf(Sub.NONE) }
     var pickTime by remember { mutableStateOf(false) }
     var savedSheet by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -150,7 +180,7 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
                 SettingRow(T("Schlummern"), value = T("%d Min.", a.snoozeMinutes), onClick = {
                     val opts = listOf(5, 9, 10, 15); a = a.copy(snoozeMinutes = opts[(opts.indexOf(a.snoozeMinutes) + 1) % opts.size])
                 })
-                SettingRow(T("Weckton"), value = (a.phoneToneTitle ?: T("Systemton")) + if (a.ascending) " · ansteigend" else "", onClick = { sub = Sub.TONE })
+                SettingRow(T("Weckton"), value = (a.phoneToneTitle ?: T("Systemton")) + if (a.ascending) " · " + T("ansteigend") else "", onClick = { sub = Sub.TONE })
                 Text(T("Vibration"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
                 VibChooser(a.vibration) { a = a.copy(vibration = it) }
                 Spacer(Modifier.height(12.dp))
@@ -282,7 +312,8 @@ fun PhoneToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
         if (r.resultCode == Activity.RESULT_OK) {
             val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) r.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
             else @Suppress("DEPRECATION") r.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            if (uri != null) {
+            if (uri == null || RingtoneManager.isDefault(uri)) onChange(a.copy(phoneTone = null, phoneToneTitle = null))
+            else {
                 val title = runCatching { RingtoneManager.getRingtone(ctx, uri)?.getTitle(ctx) }.getOrNull() ?: T("Systemton")
                 onChange(a.copy(phoneTone = uri.toString(), phoneToneTitle = title))
             }
@@ -295,23 +326,47 @@ fun PhoneToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
         }
     }
     val pt = a.phoneTone
-    val kind = when {
-        pt == null -> 0
-        pt.startsWith("content://media") || pt.startsWith("content://settings") -> 1
-        else -> 2
+    val tones by produceState<List<PhoneTone>?>(null) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadPhoneTones(ctx) }
     }
+    DisposableEffect(Unit) { onDispose { TonePreview.stop() } }
+    val inList = pt != null && tones?.any { it.uri == pt } == true
+    val custom = pt != null && !inList && !pt.startsWith("content://media") && !pt.startsWith("content://settings")
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SubHeader(T("Weckton"), onBack)
         Card(pad = PaddingValues(10.dp)) {
             Column {
-                ToneOption(T("Systemton"), T("Wie in den Samsung-Einstellungen"), kind == 0) { onChange(a.copy(phoneTone = null, phoneToneTitle = null)) }
-                ToneOption(T("Anderen Systemton wählen"), if (kind == 1) a.phoneToneTitle ?: "" else T("Alle Wecktöne des Handys"), kind == 1) {
-                    picker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, T("Weckton wählen")))
+                ToneOption(T("Systemton"), T("Wie in den Samsung-Einstellungen"), pt == null) {
+                    onChange(a.copy(phoneTone = null, phoneToneTitle = null)); TonePreview.play(ctx, null)
                 }
-                ToneOption(T("Eigene Audiodatei"), if (kind == 2) a.phoneToneTitle ?: "" else T("Musik oder Ton aus deinen Dateien"), kind == 2) { file.launch(arrayOf("audio/*")) }
+                ToneOption(T("Eigene Audiodatei"), if (custom) a.phoneToneTitle ?: "" else T("Musik oder Ton aus deinen Dateien"), custom) { file.launch(arrayOf("audio/*")) }
+            }
+        }
+        SectionLabel(T("Töne des Handys"))
+        Card(pad = PaddingValues(10.dp)) {
+            Column {
+                val list = tones
+                when {
+                    list == null -> Text(T("Lade Töne …"), color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp))
+                    list.isEmpty() -> Text(T("Keine Töne gefunden"), color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp))
+                    else -> list.forEach { t ->
+                        ToneOption(t.title, "", pt == t.uri) {
+                            onChange(a.copy(phoneTone = t.uri, phoneToneTitle = t.title)); TonePreview.play(ctx, t.uri)
+                        }
+                    }
+                }
+                // Falls ein Ton über die Systemauswahl gewählt wurde, der nicht in der Liste steht
+                if (pt != null && !inList && !custom) ToneOption(a.phoneToneTitle ?: T("Systemton"), "", true) {}
+                TextButton(onClick = {
+                    runCatching {
+                        picker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, pt?.let { Uri.parse(it) })
+                            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, T("Weckton wählen")))
+                    }
+                }) { Text(T("Weitere Töne (Systemauswahl)")) }
             }
         }
         Card(pad = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {

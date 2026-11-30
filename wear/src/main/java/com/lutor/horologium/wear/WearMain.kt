@@ -97,11 +97,32 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 class WearMainActivity : ComponentActivity() {
-    override fun onResume() { super.onResume(); com.lutor.horologium.shared.I18n.refreshClock(this) }
+    override fun onResume() {
+        super.onResume()
+        com.lutor.horologium.shared.I18n.refreshClock(this)
+        // Klingelt gerade ein Wecker? Dann direkt den Klingel-Bildschirm mit „Aus“/„Schlummern“ zeigen.
+        if (com.lutor.horologium.shared.RingService.ringing.value != null)
+            runCatching { startActivity(android.content.Intent(this, WearRingActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        askFullScreenOnce()
+    }
+
+    /** Ab Wear OS 5 muss „Vollbild-Benachrichtigungen“ erlaubt sein, damit der Wecker den Bildschirm übernimmt. */
+    private fun askFullScreenOnce() {
+        if (android.os.Build.VERSION.SDK_INT < 34) return
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        if (nm.canUseFullScreenIntent()) return
+        val p = getSharedPreferences("horologium_ui", MODE_PRIVATE)
+        if (p.getBoolean("fsiAsked", false)) return
+        p.edit().putBoolean("fsiAsked", true).apply()
+        runCatching {
+            startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+                .setData(android.net.Uri.parse("package:$packageName")))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Tones.publishLocal(this)
+        Thread({ runCatching { Tones.publishLocal(applicationContext) } }, "horo-tones").start()
         setContent { WearTheme { WearNav() } }
     }
 }

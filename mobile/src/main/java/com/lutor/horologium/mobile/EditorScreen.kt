@@ -101,6 +101,12 @@ private val AlarmSaver = androidx.compose.runtime.saveable.Saver<Alarm, String>(
     restore = { HJson.decodeFromString(Alarm.serializer(), it) },
 )
 
+/** Vorhören; weist darauf hin, wenn die Wecker-Lautstärke des Handys auf 0 steht. */
+private fun preview(ctx: android.content.Context, uri: String?, volume: Int) {
+    if (!TonePreview.play(ctx, uri, volumePct = volume))
+        android.widget.Toast.makeText(ctx, T("Wecker-Lautstärke steht auf 0 – mit den Lautstärketasten erhöhen"), android.widget.Toast.LENGTH_LONG).show()
+}
+
 /** Ein Weckton des Handys aus dem RingtoneManager. */
 private data class PhoneTone(val title: String, val uri: String)
 
@@ -322,7 +328,7 @@ fun PhoneToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
     val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            onChange(a.copy(phoneTone = uri.toString(), phoneToneTitle = displayName(ctx, uri)))
+            onChange(a.copy(phoneTone = uri.toString(), phoneToneTitle = displayName(ctx, uri))); preview(ctx, uri.toString(), a.volume)
         }
     }
     val pt = a.phoneTone
@@ -337,7 +343,7 @@ fun PhoneToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
         Card(pad = PaddingValues(10.dp)) {
             Column {
                 ToneOption(T("Systemton"), T("Wie in den Samsung-Einstellungen"), pt == null) {
-                    onChange(a.copy(phoneTone = null, phoneToneTitle = null)); TonePreview.play(ctx, null)
+                    onChange(a.copy(phoneTone = null, phoneToneTitle = null)); preview(ctx, null, a.volume)
                 }
                 ToneOption(T("Eigene Audiodatei"), if (custom) a.phoneToneTitle ?: "" else T("Musik oder Ton aus deinen Dateien"), custom) { file.launch(arrayOf("audio/*")) }
             }
@@ -351,7 +357,7 @@ fun PhoneToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
                     list.isEmpty() -> Text(T("Keine Töne gefunden"), color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp))
                     else -> list.forEach { t ->
                         ToneOption(t.title, "", pt == t.uri) {
-                            onChange(a.copy(phoneTone = t.uri, phoneToneTitle = t.title)); TonePreview.play(ctx, t.uri)
+                            onChange(a.copy(phoneTone = t.uri, phoneToneTitle = t.title)); preview(ctx, t.uri, a.volume)
                         }
                     }
                 }
@@ -376,7 +382,7 @@ fun PhoneToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
                 Slider(value = a.volume / 100f, onValueChange = { onChange(a.copy(volume = (it * 100).toInt())) }, valueRange = 0.1f..1f)
             }
         }
-        OutlinedButton(onClick = { TonePreview.play(ctx, a.phoneTone) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        OutlinedButton(onClick = { preview(ctx, a.phoneTone, a.volume) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(T("Ton anhören"))
         }
     }

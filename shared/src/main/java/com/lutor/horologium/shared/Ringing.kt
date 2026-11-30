@@ -25,6 +25,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +39,7 @@ object Notif {
     const val ID_SLEEP = 1003
     const val ID_BED = 1004
     const val ID_TIMER_RUN = 1005
+    const val ID_RING_ALERT = 1006
 
     fun ensure(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -168,6 +170,25 @@ class RingService : Service() {
         if (s.kind != Scheduler.KIND_TIMER) b.addAction(0, T("Schlummern"), act(ACT_SNOOZE, 12))
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         ServiceCompat.startForeground(this, Notif.ID_RING, b.build(), type)
+        if (Platform.isWatch) {
+            // Wear OS zeigt laufende (ongoing) Benachrichtigungen nicht als Karte an.
+            // Deshalb zusätzlich eine normale Alarm-Benachrichtigung mit „Aus“ und „Schlummern“.
+            val alert = NotificationCompat.Builder(this, Notif.CH_ALARM)
+                .setSmallIcon(Platform.smallIcon)
+                .setContentTitle(if (s.kind == Scheduler.KIND_TIMER) T("Timer abgelaufen") else "${s.title} · ${s.time}")
+                .setContentText(s.subtitle)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setOngoing(false).setAutoCancel(false)
+                .setFullScreenIntent(full, true)
+                .setContentIntent(full)
+                .setDeleteIntent(act(ACT_DISMISS, 13))
+                .setLocalOnly(true)
+                .setSilent(true)   // Ton kommt vom Dienst selbst
+                .addAction(0, T("Aus"), act(ACT_DISMISS, 11))
+            if (s.kind != Scheduler.KIND_TIMER) alert.addAction(0, T("Schlummern"), act(ACT_SNOOZE, 12))
+            runCatching { NotificationManagerCompat.from(this).notify(Notif.ID_RING_ALERT, alert.build()) }
+        }
         runCatching { startActivity(ui) }
     }
 
@@ -185,13 +206,16 @@ class RingService : Service() {
                 setVolume(v, v)
                 start()
             }
-        }.getOrNull() ?: runCatching {
-            MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
-                setDataSource(this@RingService, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
-                isLooping = true; prepare(); start()
-            }
-        }.getOrNull()
+        }.getOrNull() ?: TonePreview.fallbackUris(this).firstNotNullOfOrNull { u ->
+            // Ausweichtöne, falls der gewählte Ton fehlt (z. B. Samsung ohne gesetzten Standard-Weckton)
+            runCatching {
+                MediaPlayer().apply {
+                    setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+                    setDataSource(this@RingService, u)
+                    isLooping = true; prepare(); setVolume(target, target); start()
+                }
+            }.getOrNull()
+        }
         if (ascending) {
             // 30 Sekunden von leise auf die eingestellte Lautstärke
             val steps = 30
@@ -226,6 +250,7 @@ class RingService : Service() {
         runCatching { vibrator?.cancel() }
         runCatching { wake?.release() }
         current.value = null
+        runCatching { NotificationManagerCompat.from(this).cancel(Notif.ID_RING_ALERT) }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }

@@ -216,23 +216,67 @@ class HoroListenerService : WearableListenerService() {
 /** Kurzes Probehören eines Wecktons (Handy oder Watch). */
 object TonePreview {
     private var mp: android.media.MediaPlayer? = null
-    fun play(ctx: Context, uri: String?, seconds: Int = 5) {
+    private var rt: android.media.Ringtone? = null
+    private val h = android.os.Handler(android.os.Looper.getMainLooper())
+    private val stopper = Runnable { stop() }
+
+    /**
+     * Spielt einen Ton kurz vor (über den Wecker-Kanal, wie später beim Klingeln).
+     * Gibt false zurück, wenn die Wecker-Lautstärke des Geräts auf 0 steht.
+     */
+    fun play(ctx: Context, uri: String?, seconds: Int = 5, volumePct: Int = 100): Boolean {
         stop()
-        val u = resolveTone(ctx, uri) ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM) ?: return
-        mp = runCatching {
-            android.media.MediaPlayer().apply {
-                setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
-                setDataSource(ctx, u); prepare(); start()
-            }
-        }.getOrNull()
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ stop() }, seconds * 1000L)
-        runCatching {
-            val v = if (android.os.Build.VERSION.SDK_INT >= 31) ctx.getSystemService(android.os.VibratorManager::class.java).defaultVibrator
-            else @Suppress("DEPRECATION") ctx.getSystemService(android.os.Vibrator::class.java)
-            v.vibrate(android.os.VibrationEffect.createOneShot(400, 255))
+        val am = ctx.getSystemService(android.media.AudioManager::class.java)
+        val alarmVol = runCatching { am.getStreamVolume(android.media.AudioManager.STREAM_ALARM) }.getOrDefault(1)
+        val candidates = (listOfNotNull(resolveTone(ctx, uri)) + fallbackUris(ctx)).distinct()
+        val attrs = android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+        val v = volumePct.coerceIn(10, 100) / 100f
+        for (u in candidates) {
+            mp = runCatching {
+                android.media.MediaPlayer().apply {
+                    setAudioAttributes(attrs)
+                    setDataSource(ctx.applicationContext, u)
+                    prepare(); setVolume(v, v); start()
+                }
+            }.getOrNull()
+            if (mp != null) break
         }
+        if (mp == null) {
+            // Letzter Versuch über die Ringtone-Klasse des Systems
+            rt = candidates.firstNotNullOfOrNull { u ->
+                runCatching { android.media.RingtoneManager.getRingtone(ctx, u)?.apply { audioAttributes = attrs; play() } }.getOrNull()
+            }
+        }
+        h.removeCallbacks(stopper)
+        h.postDelayed(stopper, seconds * 1000L)
+        runCatching {
+            val vib = if (android.os.Build.VERSION.SDK_INT >= 31) ctx.getSystemService(android.os.VibratorManager::class.java).defaultVibrator
+            else @Suppress("DEPRECATION") ctx.getSystemService(android.os.Vibrator::class.java)
+            vib.vibrate(android.os.VibrationEffect.createOneShot(400, 255))
+        }
+        return alarmVol > 0
     }
-    fun stop() { runCatching { mp?.stop(); mp?.release() }; mp = null }
+
+    /** Standard-Weckton, Standard-Klingelton und der erste Weckton des Geräts – in dieser Reihenfolge. */
+    fun fallbackUris(ctx: Context): List<android.net.Uri> = listOfNotNull(
+        runCatching { android.media.RingtoneManager.getActualDefaultRingtoneUri(ctx, android.media.RingtoneManager.TYPE_ALARM) }.getOrNull(),
+        android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
+        runCatching { android.media.RingtoneManager.getActualDefaultRingtoneUri(ctx, android.media.RingtoneManager.TYPE_RINGTONE) }.getOrNull(),
+        firstAlarmTone(ctx),
+    ).distinct()
+
+    private fun firstAlarmTone(ctx: Context): android.net.Uri? = runCatching {
+        val rm = android.media.RingtoneManager(ctx).apply { setType(android.media.RingtoneManager.TYPE_ALARM) }
+        if (rm.cursor.moveToFirst()) rm.getRingtoneUri(0) else null
+    }.getOrNull()
+
+    fun stop() {
+        h.removeCallbacks(stopper)
+        runCatching { mp?.stop() }; runCatching { mp?.release() }; mp = null
+        runCatching { rt?.stop() }; rt = null
+    }
 }
 
 /** Watch: Liste der Wecktöne (System + eigene, vom Handy übertragene Dateien). */

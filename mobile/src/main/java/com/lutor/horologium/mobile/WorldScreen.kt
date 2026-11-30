@@ -4,6 +4,9 @@
  */
 package com.lutor.horologium.mobile
 
+import com.lutor.horologium.shared.T
+import com.lutor.horologium.shared.clockFormatter
+import com.lutor.horologium.shared.clockFormatterPadded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -76,8 +79,8 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-private val HHMM = DateTimeFormatter.ofPattern("HH:mm")
-private val HM = DateTimeFormatter.ofPattern("H:mm")
+private val HHMM: DateTimeFormatter get() = clockFormatterPadded()
+private val HM: DateTimeFormatter get() = clockFormatter()
 
 @Composable
 fun WorldScreen() {
@@ -94,8 +97,8 @@ fun WorldScreen() {
     val dark = isDark()
 
     fun add(c: City) {
-        if (cityList.cities.none { it.zone == c.z && it.name == c.n })
-            store.updateCities(cityList.cities + WorldCity(c.z, c.n))
+        if (cityList.cities.none { it.zone == c.z && it.name == c.name })
+            store.updateCities(cityList.cities + WorldCity(c.z, c.name))
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -103,7 +106,7 @@ fun WorldScreen() {
         val mapH = if (wide) maxHeight * 0.48f else maxHeight / 3
         Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 24.dp else 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ScreenTitle("Weltzeit")
+                ScreenTitle(T("Weltzeit"))
                 Spacer(Modifier.width(16.dp))
                 Row(Modifier.clip(RoundedCornerShape(50)).background(cs.surfaceContainer).padding(start = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Map, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -112,18 +115,18 @@ fun WorldScreen() {
                     Switch(checked = osm, onCheckedChange = { osm = it; store.putBool("osmMap", it) }, modifier = Modifier.scale(0.72f))
                 }
                 Spacer(Modifier.weight(1f))
-                Text((home?.n ?: "Hier") + " · ", fontSize = 14.sp, color = cs.onSurfaceVariant)
+                Text((home?.name ?: T("Hier")) + " · ", fontSize = 14.sp, color = cs.onSurfaceVariant)
                 Text(HM.format(now), fontSize = if (wide) 20.sp else 14.sp, fontWeight = FontWeight.ExtraBold, color = cs.primary)
             }
             Box(Modifier.fillMaxWidth().height(mapH).clip(RoundedCornerShape(24.dp))) {
                 if (osm && online) OsmMap(Modifier.fillMaxSize(), control, dark) { popup = it }
                 else BuiltinMap(Modifier.fillMaxSize(), control, dark) { popup = it }
                 Column(Modifier.align(Alignment.TopEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MapBtn(Icons.Filled.Add, "Hineinzoomen") { control.zoomBy(1.6f) }
-                    MapBtn(Icons.Filled.Remove, "Herauszoomen") { control.zoomBy(1 / 1.6f) }
-                    MapBtn(Icons.Filled.MyLocation, "Zentrieren") { control.recenter() }
+                    MapBtn(Icons.Filled.Add, T("Hineinzoomen")) { control.zoomBy(1.6f) }
+                    MapBtn(Icons.Filled.Remove, T("Herauszoomen")) { control.zoomBy(1 / 1.6f) }
+                    MapBtn(Icons.Filled.MyLocation, T("Zentrieren")) { control.recenter() }
                 }
-                if (osm && !online) Text("Offline – eingebaute Karte", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant,
+                if (osm && !online) Text(T("Offline – eingebaute Karte"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.BottomStart).padding(10.dp).clip(RoundedCornerShape(50)).background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(horizontal = 10.dp, vertical = 4.dp))
                 popup?.let { c ->
                     CityPopup(c, Modifier.align(Alignment.BottomCenter).padding(12.dp), onAdd = { add(c); popup = null }, onClose = { popup = null })
@@ -132,7 +135,7 @@ fun WorldScreen() {
             CityList(cityList.cities, wide, onReorder = { store.updateCities(it) }, onDelete = { del -> store.updateCities(cityList.cities - del) })
         }
         FloatingActionButton(onClick = { adding = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
-            containerColor = cs.primary, contentColor = cs.onPrimary, shape = RoundedCornerShape(20.dp)) { Icon(Icons.Filled.Add, "Stadt hinzufügen") }
+            containerColor = cs.primary, contentColor = cs.onPrimary, shape = RoundedCornerShape(20.dp)) { Icon(Icons.Filled.Add, T("Stadt hinzufügen")) }
     }
     if (adding) AddCityDialog(onPick = { add(it); adding = false }, onClose = { adding = false })
 }
@@ -148,12 +151,12 @@ private fun CityPopup(c: City, modifier: Modifier, onAdd: () -> Unit, onClose: (
     Row(modifier.clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainer).clickable(onClick = onClose).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f, fill = false)) {
-            Text("${c.n} · ${c.c}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant, maxLines = 1)
+            Text("${c.name} · ${c.country}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant, maxLines = 1)
             Text(HHMM.format(t), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
             Text(WorldData.offsetText(c.z), fontSize = 12.sp, color = cs.onSurfaceVariant)
         }
         Spacer(Modifier.width(12.dp))
-        Button(onClick = onAdd) { Text("+ Zur Liste") }
+        Button(onClick = onAdd) { Text(T("+ Zur Liste")) }
     }
 }
 
@@ -184,7 +187,7 @@ private fun CityList(list: List<WorldCity>, wide: Boolean, onReorder: (List<Worl
                 onDelete = { onDelete(c) },
             )
         }
-        if (items.isEmpty()) item { Text("Noch keine Städte. Tippe auf + oder auf eine Stadt in der Karte.", color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
+        if (items.isEmpty()) item { Text(T("Noch keine Städte. Tippe auf + oder auf eine Stadt in der Karte."), color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
     }
 }
 
@@ -211,7 +214,7 @@ private fun CityRow(c: WorldCity, now: Instant, big: Boolean, dragging: Boolean,
             Box(Modifier.size(40.dp).pointerInput(c) {
                 detectDragGesturesAfterLongPress(onDragStart = { onDragStart() }, onDragEnd = onDragEnd, onDragCancel = onDragEnd) { ch, d -> ch.consume(); onDrag(d.y) }
             }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.DragIndicator, "Verschieben", tint = cs.onSurfaceVariant.copy(alpha = 0.7f))
+                Icon(Icons.Filled.DragIndicator, T("Verschieben"), tint = cs.onSurfaceVariant.copy(alpha = 0.7f))
             }
             Column(Modifier.weight(1f)) {
                 Text(c.name, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -229,21 +232,21 @@ private fun AddCityDialog(onPick: (City) -> Unit, onClose: () -> Unit) {
     var q by remember { mutableStateOf("") }
     val res = remember(q) {
         val s = q.trim().lowercase()
-        (if (s.isEmpty()) all.filter { it.r <= 2 } else all.filter { it.n.lowercase().contains(s) || it.c.lowercase().contains(s) }).take(40)
+        (if (s.isEmpty()) all.filter { it.r <= 2 } else all.filter { it.name.lowercase().contains(s) || it.n.lowercase().contains(s) || it.country.lowercase().contains(s) }).take(40)
     }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Stadt hinzufügen") },
+        title = { Text(T("Stadt hinzufügen")) },
         text = {
             Column {
-                OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text("Stadt oder Land suchen") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text(T("Stadt oder Land suchen")) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(Modifier.heightIn(max = 340.dp)) {
                     items(res) { c ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPick(c) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(c.n, fontWeight = FontWeight.Bold)
-                                Text("${c.c} · ${WorldData.offsetText(c.z)}", fontSize = 12.sp, color = cs.onSurfaceVariant)
+                                Text(c.name, fontWeight = FontWeight.Bold)
+                                Text("${c.country} · ${WorldData.offsetText(c.z)}", fontSize = 12.sp, color = cs.onSurfaceVariant)
                             }
                             Text(HHMM.format(WorldData.localTime(c.z)), fontWeight = FontWeight.ExtraBold)
                         }
@@ -251,7 +254,7 @@ private fun AddCityDialog(onPick: (City) -> Unit, onClose: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Schließen") } },
+        confirmButton = { TextButton(onClick = onClose) { Text(T("Schließen")) } },
     )
 }
 

@@ -4,6 +4,7 @@
  */
 package com.lutor.horologium.mobile
 
+import com.lutor.horologium.shared.clockFormatter
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -62,7 +63,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import kotlin.math.hypot
 
-private val HM = DateTimeFormatter.ofPattern("H:mm")
+private val HM: DateTimeFormatter get() = clockFormatter()
 
 /** Steuerung von außen (Knöpfe +, −, Zentrieren). */
 class MapControl {
@@ -91,8 +92,11 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
     var size by remember { mutableStateOf(IntSize.Zero) }
     var scale by remember { mutableFloatStateOf(0f) }      // Pixel pro Grad
     var off by remember { mutableStateOf(Offset.Zero) }     // Verschiebung in Pixel
-    val measurer = rememberTextMeasurer()
+    // Großer Cache: Beschriftungen werden nicht in jedem Frame neu gesetzt (wichtig beim Verschieben/Zoomen).
+    val measurer = rememberTextMeasurer(cacheSize = 256)
     val density = LocalDensity.current
+    val byRank = remember(cities) { (1..10).associateWith { r -> cities.filter { it.r <= r && it != home } } }
+    val times = remember(now) { HashMap<String, String>() }
 
     fun minScale() = size.width / 360f
     fun clampOff(o: Offset, s: Float): Offset {
@@ -122,6 +126,9 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
     val nightC = if (dark) Color(0x6B000000) else Color(0x2E181C3C)
     val labC = if (dark) Color(0xFFE8EAF2) else Color(0xFF181C25)
     val subC = if (dark) Color(0xFF8BA4EE) else Color(0xFF293D7A)
+
+    val tStyle = remember(labC) { TextStyle(fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = labC) }
+    val nStyle = remember(subC) { TextStyle(fontFamily = Manrope, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, color = subC) }
 
     Canvas(
         modifier
@@ -153,9 +160,7 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
         val maxR = rankFor(size.width / scale)
         val boxes = mutableListOf<Rect>()
         val dot = 3.2f * density.density
-        val tStyle = TextStyle(fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = labC)
-        val nStyle = TextStyle(fontFamily = Manrope, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, color = subC)
-        val list = buildList { home?.let { add(it) }; addAll(cities.filter { it.r <= maxR && it != home }) }
+        val list = buildList { home?.let { add(it) }; addAll(byRank[maxR.coerceIn(1, 10)].orEmpty()) }
         var labels = 0
         for (c in list) {
             val x = off.x + (c.x + 180).toFloat() * scale; val y = off.y + (90 - c.y).toFloat() * scale
@@ -164,8 +169,8 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
             drawCircle(sea, dot + 1.4f, Offset(x, y))
             drawCircle(if (isHome) Signal.orange else subC, if (isHome) dot + 1.5f else dot, Offset(x, y))
             if (labels > 70) continue
-            val t = measurer.measure(HM.format(WorldData.localTime(c.z, now)), tStyle)
-            val n = measurer.measure(c.n, nStyle)
+            val t = measurer.measure(times.getOrPut(c.z) { HM.format(WorldData.localTime(c.z, now)) }, tStyle)
+            val n = measurer.measure(c.name, nStyle)
             val w = maxOf(t.size.width, n.size.width).toFloat(); val h = (t.size.height + n.size.height).toFloat()
             var placed: Rect? = null
             for (side in listOf(1, -1)) {
@@ -227,7 +232,7 @@ fun OsmMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (City
         val list = cities.filter { it.r <= 4 }.take(220)
         return FeatureCollection.fromFeatures(list.map { c ->
             Feature.fromGeometry(Point.fromLngLat(c.x, c.y)).apply {
-                addStringProperty("label", HM.format(WorldData.localTime(c.z, now)) + "\n" + c.n)
+                addStringProperty("label", HM.format(WorldData.localTime(c.z, now)) + "\n" + c.name)
                 addNumberProperty("rank", c.r)
                 addBooleanProperty("home", c == home)
             }

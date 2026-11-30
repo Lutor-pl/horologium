@@ -4,6 +4,9 @@
  */
 package com.lutor.horologium.mobile
 
+import com.lutor.horologium.shared.T
+import com.lutor.horologium.shared.durText
+import com.lutor.horologium.shared.clockFormatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -93,7 +96,7 @@ fun TimerScreen() {
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        ScreenTitle("Timer", Modifier.fillMaxWidth())
+        ScreenTitle(T("Timer"), Modifier.fillMaxWidth())
         Box(Modifier.size(260.dp).clip(RoundedCornerShape(130.dp)).clickable(enabled = !s.running, role = Role.Button) { edit = true }, contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize().padding(8.dp)) {
                 val st = Stroke(16.dp.toPx(), cap = StrokeCap.Round)
@@ -103,42 +106,42 @@ fun TimerScreen() {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(s.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
                 Text(fmtTimer(left), fontSize = 52.sp, fontWeight = FontWeight.ExtraBold)
-                Text("von ${fmtTimer(s.totalMs)}", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                Text(T("von %s", fmtTimer(s.totalMs)), fontSize = 13.sp, color = cs.onSurfaceVariant)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(onClick = { TimerLogic.addMinute(ctx) }, modifier = Modifier.height(52.dp)) { Text("+1 Min.") }
+            FilledTonalButton(onClick = { TimerLogic.addMinute(ctx) }, modifier = Modifier.height(52.dp)) { Text(T("+1 Min.")) }
             Button(onClick = { if (s.running) TimerLogic.pause(ctx) else TimerLogic.start(ctx) }, modifier = Modifier.width(120.dp).height(64.dp), shape = RoundedCornerShape(32.dp)) {
-                Icon(if (s.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (s.running) "Pause" else "Start", Modifier.size(28.dp))
+                Icon(if (s.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (s.running) T("Pause") else T("Start"), Modifier.size(28.dp))
             }
-            FilledTonalButton(onClick = { TimerLogic.reset(ctx) }, modifier = Modifier.height(52.dp)) { Text("Reset") }
+            FilledTonalButton(onClick = { TimerLogic.reset(ctx) }, modifier = Modifier.height(52.dp)) { Text(T("Reset")) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (m in listOf(1, 5, 10, 15)) FilterChip(selected = !s.running && s.totalMs == m * 60_000L && !s.paused, onClick = {
                 TimerLogic.setTotal(ctx, m * 60_000L)
-            }, label = { Text("$m Min.") }, enabled = !s.running)
+            }, label = { Text(T("%d Min.", m)) }, enabled = !s.running)
         }
     }
     if (edit) {
         var mins by remember { mutableStateOf((s.totalMs / 60_000).toString()) }
         var secs by remember { mutableStateOf(((s.totalMs / 1000) % 60).toString()) }
         var label by remember { mutableStateOf(s.label) }
-        AlertDialog(onDismissRequest = { edit = false }, title = { Text("Timer einstellen") },
+        AlertDialog(onDismissRequest = { edit = false }, title = { Text(T("Timer einstellen")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(mins, { mins = it.filter(Char::isDigit).take(3) }, label = { Text("Minuten") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                        OutlinedTextField(secs, { secs = it.filter(Char::isDigit).take(2) }, label = { Text("Sekunden") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                        OutlinedTextField(mins, { mins = it.filter(Char::isDigit).take(3) }, label = { Text(T("Minuten")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                        OutlinedTextField(secs, { secs = it.filter(Char::isDigit).take(2) }, label = { Text(T("Sekunden")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                     }
-                    OutlinedTextField(label, { label = it.take(24) }, label = { Text("Bezeichnung") }, singleLine = true)
+                    OutlinedTextField(label, { label = it.take(24) }, label = { Text(T("Bezeichnung")) }, singleLine = true)
                 }
             },
             confirmButton = { TextButton(onClick = {
                 val ms = ((mins.toLongOrNull() ?: 0) * 60 + (secs.toLongOrNull() ?: 0).coerceAtMost(59)) * 1000
                 if (ms > 0) TimerLogic.setTotal(ctx, ms)
-                TimerLogic.setLabel(ctx, label.ifBlank { "Timer" }); edit = false
-            }) { Text("OK") } },
-            dismissButton = { TextButton(onClick = { edit = false }) { Text("Abbrechen") } })
+                TimerLogic.setLabel(ctx, label.ifBlank { T("Timer") }); edit = false
+            }) { Text(T("OK")) } },
+            dismissButton = { TextButton(onClick = { edit = false }) { Text(T("Abbrechen")) } })
     }
 }
 
@@ -154,20 +157,20 @@ fun StopwatchScreen() {
     val el = s.elapsed(if (s.running) tick else android.os.SystemClock.elapsedRealtime())
     val txt = StopwatchLogic.fmt(el)
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ScreenTitle("Stoppuhr")
+        ScreenTitle(T("Stoppuhr"))
         Column(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(buildAnnotatedString {
                 append(txt.substringBeforeLast(","))
                 withStyle(SpanStyle(fontSize = 40.sp)) { append("," + txt.substringAfterLast(",")) }
             }, fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, color = cs.primary)
-            Text(if (txt.count { it == ':' } > 1) "Stunden · Minuten · Sekunden" else "Minuten · Sekunden", fontSize = 13.sp, color = cs.onSurfaceVariant)
+            Text(if (txt.count { it == ':' } > 1) T("Stunden · Minuten · Sekunden") else T("Minuten · Sekunden"), fontSize = 13.sp, color = cs.onSurfaceVariant)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
             FilledTonalButton(onClick = { if (s.running) StopwatchLogic.lap(ctx) else StopwatchLogic.reset(ctx) }, modifier = Modifier.width(140.dp).height(60.dp)) {
-                Text(if (s.running || el == 0L) "Runde" else "Zurücksetzen", fontSize = 16.sp)
+                Text(if (s.running || el == 0L) T("Runde") else T("Zurücksetzen"), fontSize = 16.sp)
             }
             Button(onClick = { StopwatchLogic.toggle(ctx) }, modifier = Modifier.width(140.dp).height(60.dp)) {
-                Text(if (s.running) "Pause" else if (el > 0) "Weiter" else "Start", fontSize = 16.sp)
+                Text(if (s.running) T("Pause") else if (el > 0) T("Weiter") else T("Start"), fontSize = 16.sp)
             }
         }
         if (s.laps.isNotEmpty()) Card(Modifier.fillMaxWidth(), pad = PaddingValues(horizontal = 18.dp, vertical = 4.dp)) {
@@ -175,7 +178,7 @@ fun StopwatchScreen() {
                 val laps = s.laps.mapIndexed { i, t -> t - (if (i == 0) 0 else s.laps[i - 1]) }
                 itemsIndexed(laps.reversed()) { i, d ->
                     Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Runde ${laps.size - i}", color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(T("Runde %d", laps.size - i), color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Text(StopwatchLogic.fmt(d), fontWeight = FontWeight.Bold)
                     }
                     if (i < laps.lastIndex) HorizontalDivider(color = cs.outlineVariant)
@@ -195,25 +198,25 @@ fun SleepScreen() {
     val alarms by store.alarmsAll.collectAsStateWithLifecycle()
     val now = rememberNow()
     val bed = remember(sleep, alarms, now) { SleepManager.bedtimeFor(ctx) }
-    val hm = DateTimeFormatter.ofPattern("H:mm")
+    val hm = clockFormatter()
     val dark = isDark()
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ScreenTitle("Schlaf")
+        ScreenTitle(T("Schlaf"))
         // Morgen-Info: im Bett verbracht
         val from = sleep.lastBedFrom; val to = sleep.lastBedTo
         if (from != null && to != null && System.currentTimeMillis() - to < 12 * 3_600_000L) {
             val dur = to - from; val goal = sleep.goalMinutes * 60_000L
             Card(Modifier.fillMaxWidth().then(Modifier), radius = 22) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Guten Morgen · im Bett verbracht", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
+                    Text(T("Guten Morgen · im Bett verbracht"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(SleepManager.fmtDur(dur), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                         Text("${SleepManager.fmtTime(from)} – ${SleepManager.fmtTime(to)}", fontSize = 13.sp, color = cs.onSurfaceVariant)
                     }
                     Bar((dur.toFloat() / goal).coerceIn(0f, 1f))
                     val diff = dur - goal
-                    Text(if (kotlin.math.abs(diff) < 5 * 60_000) "Genau dein Ziel" else if (diff < 0) "${SleepManager.fmtDur(-diff).removePrefix("0 Std. ")} unter deinem Ziel" else "${SleepManager.fmtDur(diff).removePrefix("0 Std. ")} über deinem Ziel",
+                    Text(if (kotlin.math.abs(diff) < 5 * 60_000) T("Genau dein Ziel") else if (diff < 0) T("%s unter deinem Ziel", SleepManager.fmtDur(-diff)) else T("%s über deinem Ziel", SleepManager.fmtDur(diff)),
                         fontSize = 13.sp, color = cs.onSurfaceVariant)
                 }
             }
@@ -225,45 +228,45 @@ fun SleepScreen() {
             Column {
                 val inBed = sleep.bedtimeAt
                 if (inBed != null) {
-                    Text("Im Bett seit", color = heroMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(T("Im Bett seit"), color = heroMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text(SleepManager.fmtTime(inBed), color = heroFg, fontSize = 60.sp, fontWeight = FontWeight.ExtraBold)
-                    if (bed != null) Text("Noch ${fmtDuration(Duration.between(now, bed.second))} bis zum Wecker um ${hm.format(bed.second)}", color = heroMuted, fontSize = 14.sp)
+                    if (bed != null) Text(T("Noch %1\$s bis zum Wecker um %2\$s", fmtDuration(Duration.between(now, bed.second)), hm.format(bed.second)), color = heroMuted, fontSize = 14.sp)
                 } else if (bed != null) {
-                    Text("Heute ins Bett um", color = heroMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(T("Heute ins Bett um"), color = heroMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text(hm.format(bed.first), color = heroFg, fontSize = 60.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("für ${goalText(sleep.goalMinutes)} Schlaf bis zum Wecker um ${hm.format(bed.second)}", color = heroMuted, fontSize = 14.sp)
+                    Text(T("für %1\$s Schlaf bis zum Wecker um %2\$s", goalText(sleep.goalMinutes), hm.format(bed.second)), color = heroMuted, fontSize = 14.sp)
                 } else {
-                    Text("Kein Wecker aktiv", color = heroFg, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Stell einen Wecker, dann berechne ich deine Schlafenszeit.", color = heroMuted, fontSize = 14.sp)
+                    Text(T("Kein Wecker aktiv"), color = heroFg, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(T("Stell einen Wecker, dann berechne ich deine Schlafenszeit."), color = heroMuted, fontSize = 14.sp)
                 }
             }
         }
         Card(Modifier.fillMaxWidth(), pad = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Schlafziel", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text("Wie lange du schlafen willst", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                    Text(T("Schlafziel"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(T("Wie lange du schlafen willst"), fontSize = 13.sp, color = cs.onSurfaceVariant)
                 }
-                Stepper("−", "Schlafziel verkürzen") { store.updateSleep { it.copy(goalMinutes = (it.goalMinutes - 15).coerceAtLeast(240)) } }
+                Stepper("−", T("Schlafziel verkürzen")) { store.updateSleep { it.copy(goalMinutes = (it.goalMinutes - 15).coerceAtLeast(240)) } }
                 Text(goalText(sleep.goalMinutes), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(84.dp))
-                Stepper("+", "Schlafziel verlängern") { store.updateSleep { it.copy(goalMinutes = (it.goalMinutes + 15).coerceAtMost(720)) } }
+                Stepper("+", T("Schlafziel verlängern")) { store.updateSleep { it.copy(goalMinutes = (it.goalMinutes + 15).coerceAtMost(720)) } }
             }
         }
         Card(Modifier.fillMaxWidth(), pad = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             Column {
-                SettingRow("Erinnerung", "${sleep.reminderBefore} Min. vorher · auf Handy und Watch", divider = sleep.reminder,
+                SettingRow(T("Erinnerung"), T("%d Min. vorher · auf Handy und Watch", sleep.reminderBefore), divider = sleep.reminder,
                     trailing = { Switch(sleep.reminder, { v -> store.updateSleep { it.copy(reminder = v) } }) })
                 if (sleep.reminder) Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (m in listOf(15, 30, 45, 60)) FilterChip(selected = sleep.reminderBefore == m, onClick = { store.updateSleep { it.copy(reminderBefore = m) } }, label = { Text("$m Min.") })
+                    for (m in listOf(15, 30, 45, 60)) FilterChip(selected = sleep.reminderBefore == m, onClick = { store.updateSleep { it.copy(reminderBefore = m) } }, label = { Text(T("%d Min.", m)) })
                 }
             }
         }
         if (sleep.bedtimeAt == null) Button(onClick = { SleepManager.goToBed(ctx) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Icon(Icons.Outlined.Bedtime, null); Spacer(Modifier.width(8.dp)); Text("Ins Bett")
+            Icon(Icons.Outlined.Bedtime, null); Spacer(Modifier.width(8.dp)); Text(T("Ins Bett"))
         } else FilledTonalButton(onClick = { store.updateSleep { it.copy(bedtimeAt = null) }; SleepManager.setDnd(ctx, false) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("„Ins Bett“ zurücknehmen")
+            Text(T("„Ins Bett“ zurücknehmen"))
         }
-        if (!SleepManager.hasDndAccess(ctx)) Text("Tipp: Erlaube in den Einstellungen den Zugriff auf „Nicht stören“, dann schaltet „Ins Bett“ es automatisch ein.",
+        if (!SleepManager.hasDndAccess(ctx)) Text(T("Tipp: Erlaube in den Einstellungen den Zugriff auf „Nicht stören“, dann schaltet „Ins Bett“ es automatisch ein."),
             fontSize = 13.sp, color = cs.onSurfaceVariant)
         Spacer(Modifier.height(80.dp))
     }
@@ -280,6 +283,6 @@ fun Bar(frac: Float) {
     }
 }
 
-fun goalText(min: Int) = if (min % 60 == 0) "${min / 60} Std." else "${min / 60}:%02d Std.".format(min % 60)
-fun fmtDuration(d: Duration): String { val m = d.toMinutes().coerceAtLeast(0); return "${m / 60} Std. ${m % 60} Min." }
+fun goalText(min: Int) = durText(min.toLong())
+fun fmtDuration(d: Duration): String = durText(d.toMinutes().coerceAtLeast(0))
 

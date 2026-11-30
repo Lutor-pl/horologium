@@ -4,6 +4,7 @@
  */
 package com.lutor.horologium.mobile
 
+import com.lutor.horologium.shared.T
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -104,10 +105,10 @@ fun SyncFailedBanner(onSync: () -> Unit, busy: Boolean) {
     ) {
         Icon(Icons.Filled.Warning, null, tint = fg, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
-        Text("Automatische Synchronisierung fehlgeschlagen. Jetzt erneut versuchen?", color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(T("Automatische Synchronisierung fehlgeschlagen. Jetzt erneut versuchen?"), color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         Button(onClick = onSync, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = fg, contentColor = bg), shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
             Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
-            Text(if (busy) "…" else "Synchronisieren", fontSize = 13.sp)
+            Text(if (busy) "…" else T("Synchronisieren"), fontSize = 13.sp)
         }
     }
 }

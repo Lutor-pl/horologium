@@ -4,6 +4,9 @@
  */
 package com.lutor.horologium.wear
 
+import com.lutor.horologium.shared.T
+import com.lutor.horologium.shared.clockFormatterPadded
+import com.lutor.horologium.shared.dayLong
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -94,6 +97,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 class WearMainActivity : ComponentActivity() {
+    override fun onResume() { super.onResume(); com.lutor.horologium.shared.I18n.refreshClock(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Tones.publishLocal(this)
@@ -145,37 +150,37 @@ fun Home(go: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     WList {
-        item { ListHeader { Text("Wecker") } }
+        item { ListHeader { Text(T("Wecker")) } }
         if (sync.failed) item {
             Button(onClick = { busy = true; scope.launch { SyncManager.syncNowAndWait(ctx); busy = false } }, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = W.warnBg, contentColor = W.warnFg),
-                icon = { Icon(Icons.Filled.Refresh, null) }, label = { Text(if (busy) "Verbinde …" else "Jetzt synchronisieren?") })
+                icon = { Icon(Icons.Filled.Refresh, null) }, label = { Text(if (busy) T("Verbinde …") else T("Jetzt synchronisieren?")) })
         }
         item {
             Button(onClick = { Draft.alarm = null; go("time/new") }, modifier = Modifier.fillMaxWidth(),
-                icon = { Icon(Icons.Filled.Add, null) }, label = { Text("Neuer Wecker") })
+                icon = { Icon(Icons.Filled.Add, null) }, label = { Text(T("Neuer Wecker")) })
         }
         items(alarms, key = { it.id }) { a ->
             val unsynced = sync.failed && a.id in sync.pendingAlarmIds
             SplitSwitchButton(
                 checked = a.enabled,
                 onCheckedChange = { store.setEnabled(a.id, it) },
-                toggleContentDescription = "Wecker ${a.timeText} an oder aus",
+                toggleContentDescription = T("Wecker %s an oder aus", a.timeText),
                 onContainerClick = { go("detail/${a.id}") },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(a.timeText, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold) },
                 secondaryLabel = {
-                    if (unsynced) Text("Noch nicht synchronisiert", color = W.warnFg)
+                    if (unsynced) Text(T("Noch nicht synchronisiert"), color = W.warnFg)
                     else Text((if (a.name.isNotBlank()) a.name + " · " else "") + Scheduler.daysText(a.days))
                 },
             )
         }
         item { Spacer(Modifier.height(6.dp)) }
-        item { NavButton(Icons.Outlined.Public, "Weltzeit") { go("world") } }
-        item { NavButton(Icons.Outlined.HourglassEmpty, "Timer") { go("timer") } }
-        item { NavButton(Icons.Outlined.Timer, "Stoppuhr") { go("stopwatch") } }
-        item { NavButton(Icons.Outlined.VolumeUp, "Ton & Vibration") { go("tone") } }
-        item { NavButton(Icons.Outlined.Bedtime, "Ins Bett") { ctx.startActivity(android.content.Intent(ctx, BedtimeActivity::class.java)) } }
+        item { NavButton(Icons.Outlined.Public, T("Weltzeit")) { go("world") } }
+        item { NavButton(Icons.Outlined.HourglassEmpty, T("Timer")) { go("timer") } }
+        item { NavButton(Icons.Outlined.Timer, T("Stoppuhr")) { go("stopwatch") } }
+        item { NavButton(Icons.Outlined.VolumeUp, T("Ton & Vibration")) { go("tone") } }
+        item { NavButton(Icons.Outlined.Bedtime, T("Ins Bett")) { ctx.startActivity(android.content.Intent(ctx, BedtimeActivity::class.java)) } }
     }
 }
 
@@ -186,23 +191,23 @@ fun Detail(id: String, go: (String) -> Unit, back: () -> Unit) {
     val all by store.alarmsAll.collectAsStateWithLifecycle()
     val a = all.firstOrNull { it.id == id && !it.deleted } ?: run { LaunchedEffect(Unit) { back() }; return }
     WList {
-        item { Text(a.name.ifBlank { "Wecker" }, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp) }
+        item { Text(a.name.ifBlank { T("Wecker") }, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp) }
         item { Text(a.timeText, fontSize = 52.sp, fontWeight = FontWeight.ExtraBold) }
         item {
-            Text("${Scheduler.daysText(a.days)} · ${if (a.watchRing) "Ton + " else ""}${Vib.label(a.watchVibration).lowercase()}e Vibration",
+            Text(Scheduler.daysText(a.days) + " · " + if (a.watchRing) T("Ton + Vibration (%s)", Vib.label(a.watchVibration)) else T("Nur Vibration (%s)", Vib.label(a.watchVibration)),
                 color = W.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
         item {
-            SwitchButton(checked = a.enabled, onCheckedChange = { store.setEnabled(a.id, it) }, modifier = Modifier.fillMaxWidth(), label = { Text("Aktiv") })
+            SwitchButton(checked = a.enabled, onCheckedChange = { store.setEnabled(a.id, it) }, modifier = Modifier.fillMaxWidth(), label = { Text(T("Aktiv")) })
         }
         item {
             Button(onClick = { Draft.alarm = a; go("time/${a.id}") }, modifier = Modifier.fillMaxWidth(),
-                icon = { Icon(Icons.Outlined.Edit, null) }, label = { Text("Bearbeiten") })
+                icon = { Icon(Icons.Outlined.Edit, null) }, label = { Text(T("Bearbeiten")) })
         }
         item {
             Button(onClick = { store.delete(a.id); back() }, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.filledTonalButtonColors(contentColor = Color(0xFFFFB4A8)),
-                icon = { Icon(Icons.Outlined.Delete, null) }, label = { Text("Löschen") })
+                icon = { Icon(Icons.Outlined.Delete, null) }, label = { Text(T("Löschen")) })
         }
     }
 }
@@ -229,16 +234,16 @@ fun SetDays(id: String, done: (String) -> Unit) {
     val store = Store.get(ctx)
     var a by remember { mutableStateOf(Draft.alarm ?: store.alarm(id) ?: store.newAlarm(7, 0)) }
     WList {
-        item { ListHeader { Text("Tage · ${a.timeText}") } }
+        item { ListHeader { Text(T("Tage · %s", a.timeText)) } }
         items((1..7).toList()) { d ->
             SwitchButton(checked = d in a.days, onCheckedChange = { a = a.copy(days = if (it) a.days + d else a.days - d) },
-                modifier = Modifier.fillMaxWidth(), label = { Text(listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")[d - 1]) })
+                modifier = Modifier.fillMaxWidth(), label = { Text(dayLong(d)) })
         }
         item {
             Button(onClick = {
                 val save = a.copy(enabled = true, name = a.name.ifBlank { if (store.alarm(a.id) == null) "" else a.name })
                 store.upsert(save); Draft.alarm = null; done(save.id)
-            }, modifier = Modifier.fillMaxWidth(), icon = { Icon(Icons.Filled.Check, null) }, label = { Text("Speichern") })
+            }, modifier = Modifier.fillMaxWidth(), icon = { Icon(Icons.Filled.Check, null) }, label = { Text(T("Speichern")) })
         }
     }
 }
@@ -258,20 +263,20 @@ fun Saved(id: String, close: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (state != 2) Box(Modifier.size(48.dp).clip(CircleShape).background(W.okBg), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Check, null, tint = W.okFg) }
         Text(a?.timeText ?: "", fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-        Text("${Scheduler.daysText(a?.days ?: emptySet())} · " + if (state == 2) "auf der Watch gespeichert" else "gespeichert", color = W.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+        Text("${Scheduler.daysText(a?.days ?: emptySet())} · " + if (state == 2) T("auf der Watch gespeichert") else "gespeichert", color = W.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
         if (state == 2) {
             Spacer(Modifier.height(8.dp))
             Column(Modifier.clip(RoundedCornerShape(22.dp)).background(W.warnBg).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Warning, null, tint = W.warnFg, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp))
-                    Text("Nicht aufs Handy übertragen", color = W.warnFg, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(T("Nicht aufs Handy übertragen"), color = W.warnFg, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(6.dp))
                 Button(onClick = { scope.launch { if (SyncManager.syncNowAndWait(ctx)) { state = 1; delay(1200); close() } } },
                     colors = ButtonDefaults.buttonColors(containerColor = W.warnFg, contentColor = W.warnBg),
-                    label = { Text("Jetzt synchronisieren", fontSize = 12.sp) })
+                    label = { Text(T("Jetzt synchronisieren"), fontSize = 12.sp) })
             }
-            Text("Der Wecker klingelt trotzdem.", color = W.muted, fontSize = 11.sp)
+            Text(T("Der Wecker klingelt trotzdem."), color = W.muted, fontSize = 11.sp)
         }
     }
 }
@@ -282,16 +287,16 @@ fun ToneVib() {
     val store = Store.get(ctx)
     val (ring, asc, vib) = remember { store.watchDefaults() }.let { Triple(mutableStateOf(it.first), mutableStateOf(it.second), mutableStateOf(it.third)) }
     WList {
-        item { ListHeader { Text("Ton & Vibration") } }
-        item { SwitchButton(ring.value, { ring.value = it; store.setWatchDefaults(ring = it) }, Modifier.fillMaxWidth(), label = { Text("Klingeln") }, secondaryLabel = { Text("Systemton der Watch") }) }
-        item { SwitchButton(asc.value, { asc.value = it; store.setWatchDefaults(ascending = it) }, Modifier.fillMaxWidth(), label = { Text("Ansteigend") }, secondaryLabel = { Text("Ton und Vibration werden stärker") }) }
-        item { ListHeader { Text("Vibration") } }
+        item { ListHeader { Text(T("Ton & Vibration")) } }
+        item { SwitchButton(ring.value, { ring.value = it; store.setWatchDefaults(ring = it) }, Modifier.fillMaxWidth(), label = { Text(T("Klingeln")) }, secondaryLabel = { Text(T("Systemton der Watch")) }) }
+        item { SwitchButton(asc.value, { asc.value = it; store.setWatchDefaults(ascending = it) }, Modifier.fillMaxWidth(), label = { Text(T("Ansteigend")) }, secondaryLabel = { Text(T("Ton und Vibration werden stärker")) }) }
+        item { ListHeader { Text(T("Vibration")) } }
         items((0..2).toList()) { v ->
             Button(onClick = { vib.value = v; store.setWatchDefaults(vibration = v) }, modifier = Modifier.fillMaxWidth(),
                 colors = if (vib.value == v) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
                 label = { Text(Vib.label(v)) })
         }
-        item { Text("Gilt für alle Wecker auf der Watch", color = W.muted, fontSize = 11.sp, textAlign = TextAlign.Center) }
+        item { Text(T("Gilt für alle Wecker auf der Watch"), color = W.muted, fontSize = 11.sp, textAlign = TextAlign.Center) }
     }
 }
 
@@ -301,21 +306,21 @@ fun World() {
     val cities by Store.get(ctx).cities.collectAsStateWithLifecycle()
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) { while (true) { delay(15_000); now = Instant.now() } }
-    val f = DateTimeFormatter.ofPattern("HH:mm")
+    val f = clockFormatterPadded()
     WList {
-        item { ListHeader { Text("Weltzeit") } }
+        item { ListHeader { Text(T("Weltzeit")) } }
         items(cities.cities) { c ->
             val t = now.atZone(ZoneId.of(c.zone))
             val diff = (t.offset.totalSeconds - now.atZone(ZoneId.systemDefault()).offset.totalSeconds) / 3600.0
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(W.surf).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(c.name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text((if (diff >= 0) "+" else "−") + (if (diff % 1.0 == 0.0) "${kotlin.math.abs(diff).toInt()}" else "%.1f".format(kotlin.math.abs(diff))) + " Std.", color = W.muted, fontSize = 11.sp)
+                    Text(T("%s Std.", (if (diff >= 0) "+" else "−") + (if (diff % 1.0 == 0.0) "${kotlin.math.abs(diff).toInt()}" else "%.1f".format(kotlin.math.abs(diff)))), color = W.muted, fontSize = 11.sp)
                 }
                 Text(f.format(t), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
             }
         }
-        if (cities.cities.isEmpty()) item { Text("Städte fügst du am Handy hinzu.", color = W.muted, textAlign = TextAlign.Center) }
+        if (cities.cities.isEmpty()) item { Text(T("Städte fügst du am Handy hinzu."), color = W.muted, textAlign = TextAlign.Center) }
     }
 }
 
@@ -337,17 +342,17 @@ fun TimerW() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(s.label, color = W.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(fmtTimer(left), fontSize = 46.sp, fontWeight = FontWeight.ExtraBold)
-            Text("von ${fmtTimer(s.totalMs)}", color = W.muted, fontSize = 12.sp)
+            Text(T("von %s", fmtTimer(s.totalMs)), color = W.muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!s.running && !s.paused) {
                     Button(onClick = { TimerLogic.setTotal(ctx, (s.totalMs - 60_000L).coerceAtLeast(60_000L)) }, colors = ButtonDefaults.filledTonalButtonColors(), label = { Text("−1") })
                     Button(onClick = { TimerLogic.setTotal(ctx, s.totalMs + 60_000L) }, colors = ButtonDefaults.filledTonalButtonColors(), label = { Text("+1") })
-                } else Button(onClick = { TimerLogic.addMinute(ctx) }, colors = ButtonDefaults.filledTonalButtonColors(), label = { Text("+1 Min.") })
+                } else Button(onClick = { TimerLogic.addMinute(ctx) }, colors = ButtonDefaults.filledTonalButtonColors(), label = { Text(T("+1 Min.")) })
                 Button(onClick = { if (s.running) TimerLogic.pause(ctx) else TimerLogic.start(ctx) },
-                    icon = { Icon(if (s.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (s.running) "Pause" else "Start") }, label = {})
+                    icon = { Icon(if (s.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (s.running) T("Pause") else T("Start")) }, label = {})
             }
-            if (s.running || s.paused) Button(onClick = { TimerLogic.reset(ctx) }, colors = ButtonDefaults.childButtonColors(), label = { Text("Reset") })
+            if (s.running || s.paused) Button(onClick = { TimerLogic.reset(ctx) }, colors = ButtonDefaults.childButtonColors(), label = { Text(T("Reset")) })
         }
     }
 }
@@ -358,20 +363,20 @@ fun StopwatchW() {
     LaunchedEffect(Unit) { StopwatchLogic.load(ctx) }
     val s by StopwatchLogic.state.collectAsStateWithLifecycle()
     var tick by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(s.running) { while (s.running) { tick = android.os.SystemClock.elapsedRealtime(); delay(50) } }
+    LaunchedEffect(s.running) { while (s.running) { tick = android.os.SystemClock.elapsedRealtime(); delay(100) } }
     val el = s.elapsed(if (s.running) tick else android.os.SystemClock.elapsedRealtime())
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("Stoppuhr", color = W.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(T("Stoppuhr"), color = W.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text(StopwatchLogic.fmt(el), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
         if (s.laps.isNotEmpty()) {
             val last = s.laps.last() - (s.laps.getOrNull(s.laps.size - 2) ?: 0L)
-            Text("Runde ${s.laps.size} · ${StopwatchLogic.fmt(last)}", color = W.muted, fontSize = 12.sp)
+            Text(T("Runde %d", s.laps.size) + " · " + StopwatchLogic.fmt(last), color = W.muted, fontSize = 12.sp)
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { if (s.running) StopwatchLogic.lap(ctx) else StopwatchLogic.reset(ctx) }, colors = ButtonDefaults.filledTonalButtonColors(),
-                label = { Text(if (s.running || el == 0L) "Runde" else "Reset") })
-            Button(onClick = { StopwatchLogic.toggle(ctx) }, label = { Text(if (s.running) "Pause" else "Start") })
+                label = { Text(if (s.running || el == 0L) T("Runde") else T("Reset")) })
+            Button(onClick = { StopwatchLogic.toggle(ctx) }, label = { Text(if (s.running) T("Pause") else T("Start")) })
         }
     }
 }

@@ -4,6 +4,8 @@
  */
 package com.lutor.horologium.mobile
 
+import com.lutor.horologium.shared.T
+import com.lutor.horologium.shared.I18n
 import android.content.Context
 import androidx.compose.ui.graphics.Path
 import kotlinx.serialization.Serializable
@@ -22,7 +24,15 @@ import kotlin.math.tan
 
 /** Stadt aus Natural Earth: Name (deutsch), Land, Zeitzone, Länge, Breite, Rang (1 = sehr wichtig). */
 @Serializable
-data class City(val n: String, val c: String, val z: String, val x: Double, val y: Double, val r: Int, val p: Long)
+data class City(
+    val n: String, val c: String, val z: String, val x: Double, val y: Double, val r: Int, val p: Long,
+    val l: Map<String, String> = emptyMap(), val k: String = "",
+) {
+    /** Name in der Gerätesprache (Deutsch ist die Basis, sonst Übersetzung oder Englisch). */
+    val name: String get() = I18n.lang.let { if (it == "de") n else l[it] ?: l["en"] ?: n }
+    /** Land in der Gerätesprache – über den ISO-Code, den Android selbst übersetzt. */
+    val country: String get() = if (k.isNotEmpty()) java.util.Locale("", k).getDisplayCountry(java.util.Locale.getDefault()) else c
+}
 
 object WorldData {
     @Volatile private var cities: List<City>? = null
@@ -87,12 +97,12 @@ object WorldData {
         val diffMin = (there.offset.totalSeconds - here.offset.totalSeconds) / 60
         val h = diffMin / 60; val m = kotlin.math.abs(diffMin % 60)
         val off = when {
-            diffMin == 0 -> "Gleiche Zeit"
-            m == 0 -> (if (h > 0) "+$h" else "−${-h}") + " Std."
-            else -> (if (diffMin > 0) "+" else "−") + "${kotlin.math.abs(h)}:%02d Std.".format(m)
+            diffMin == 0 -> T("Gleiche Zeit")
+            m == 0 -> T("%s Std.", if (h > 0) "+$h" else "−${-h}")
+            else -> T("%s Std.", (if (diffMin > 0) "+" else "−") + "${kotlin.math.abs(h)}:%02d".format(m))
         }
         val days = ChronoUnit.DAYS.between(here.toLocalDate(), there.toLocalDate())
-        val day = when (days) { 0L -> "heute"; 1L -> "morgen"; -1L -> "gestern"; else -> "" }
+        val day = when (days) { 0L -> T("heute"); 1L -> T("morgen"); -1L -> T("gestern"); else -> "" }
         return if (day.isEmpty()) off else "$off · $day"
     }
 

@@ -31,12 +31,20 @@ class WearApp : Application() {
         super.onCreate()
         Platform.isWatch = true
         Platform.smallIcon = R.drawable.ic_stat_horologium
+        com.lutor.horologium.shared.I18n.init(this)
         Notif.ensure(this)
         Store.get(this)
         TimerLogic.restore(this)
         Scheduler.rescheduleAll(this)
-        Tones.publishLocal(this)
+        // Tonliste der Uhr abseits des Hauptthreads einlesen (RingtoneManager ist langsam).
+        Thread({ runCatching { Tones.publishLocal(this) } }, "horo-tones").apply { priority = Thread.MIN_PRIORITY }.start()
         SyncManager.push(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        com.lutor.horologium.shared.I18n.refreshClock(this)
+        Notif.ensure(this)
     }
 }
 

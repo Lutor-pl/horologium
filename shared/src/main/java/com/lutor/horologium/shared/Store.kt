@@ -13,7 +13,7 @@ import kotlinx.serialization.json.Json
 
 val HJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-/** Sync-Status für die Hinweise "nicht synchronisiert". */
+/** Sync-Status für die Hinweise T("nicht synchronisiert"). */
 data class SyncStatus(
     val pending: Boolean = false,      // lokale Änderung noch nicht bestätigt
     val failed: Boolean = false,       // Übertragung fehlgeschlagen (Hinweis zeigen)

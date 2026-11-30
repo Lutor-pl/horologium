@@ -4,6 +4,7 @@
  */
 package com.lutor.horologium.mobile
 
+import com.lutor.horologium.shared.T
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
@@ -54,7 +55,8 @@ import com.lutor.horologium.shared.Scheduler
 import com.lutor.horologium.shared.SleepManager
 import com.lutor.horologium.shared.Store
 
-enum class Tab(val label: String) { WECKER("Wecker"), WELTZEIT("Weltzeit"), TIMER("Timer"), STOPPUHR("Stoppuhr"), SCHLAF("Schlaf") }
+enum class Tab(private val key: String) { WECKER("Wecker"), WELTZEIT("Weltzeit"), TIMER("Timer"), STOPPUHR("Stoppuhr"), SCHLAF("Schlaf");
+    val label: String get() = T(key) }
 
 /** Unterseiten, die über der Leiste liegen. */
 sealed interface Route {
@@ -62,6 +64,8 @@ sealed interface Route {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() { super.onResume(); com.lutor.horologium.shared.I18n.refreshClock(this) }
+
     private val openExtra = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -144,25 +148,25 @@ fun SettingsSheet(dynamic: Boolean, setDynamic: (Boolean) -> Unit, onClose: () -
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Einstellungen", style = MaterialTheme.typography.titleLarge)
-            SettingRow("Systemfarbe verwenden", if (Build.VERSION.SDK_INT >= 31) "Farben aus Android übernehmen (sonst Blau)" else "Ab Android 12 verfügbar – es gilt Blau",
+            Text(T("Einstellungen"), style = MaterialTheme.typography.titleLarge)
+            SettingRow(T("Systemfarbe verwenden"), if (Build.VERSION.SDK_INT >= 31) T("Farben aus Android übernehmen (sonst Blau)") else T("Ab Android 12 verfügbar – es gilt Blau"),
                 trailing = { Switch(checked = dynamic && Build.VERSION.SDK_INT >= 31, onCheckedChange = setDynamic, enabled = Build.VERSION.SDK_INT >= 31) })
-            if (!Scheduler.canExact(ctx)) SettingRow("Genaue Wecker erlauben", "Nötig, damit Wecker pünktlich klingeln", onClick = {
+            if (!Scheduler.canExact(ctx)) SettingRow(T("Genaue Wecker erlauben"), T("Nötig, damit Wecker pünktlich klingeln"), onClick = {
                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName)))
             })
             if (Build.VERSION.SDK_INT >= 34 && !ctx.getSystemService(NotificationManager::class.java).canUseFullScreenIntent())
-                SettingRow("Wecker im Vollbild anzeigen", "Damit der Wecker auch bei gesperrtem Bildschirm erscheint", onClick = {
+                SettingRow(T("Wecker im Vollbild anzeigen"), T("Damit der Wecker auch bei gesperrtem Bildschirm erscheint"), onClick = {
                     ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + ctx.packageName)))
                 })
-            SettingRow("Zugriff auf „Nicht stören“", if (SleepManager.hasDndAccess(ctx)) "Erteilt – „Ins Bett“ schaltet Nicht stören ein" else "Für „Ins Bett“ nötig – tippen zum Erteilen",
+            SettingRow(T("Zugriff auf „Nicht stören“"), if (SleepManager.hasDndAccess(ctx)) T("Erteilt – „Ins Bett“ schaltet Nicht stören ein") else T("Für „Ins Bett“ nötig – tippen zum Erteilen"),
                 onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) })
-            SettingRow("Benachrichtigungen", "Wecker, Timer und Erinnerungen", onClick = {
+            SettingRow(T("Benachrichtigungen"), T("Wecker, Timer und Erinnerungen"), onClick = {
                 ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
             })
             OtherClockApps()
-            SectionLabel("Über Horologium")
-            SettingRow("Horologium", "Entwickelt von Lutor", value = "Version $version", divider = false)
-            Text("Karten: © OpenStreetMap-Mitwirkende, Natural Earth. Schrift: Manrope (SIL Open Font License).",
+            SectionLabel(T("Über Horologium"))
+            SettingRow("Horologium", T("Entwickelt von Lutor"), value = T("Version %s", version), divider = false)
+            Text(T("Karten: © OpenStreetMap-Mitwirkende, Natural Earth. Schrift: Manrope (SIL Open Font License)."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 28.dp))
         }
     }
@@ -180,10 +184,10 @@ fun OtherClockApps() {
             .map { pkg -> pkg to runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg) }
     }
     if (apps.isEmpty()) return
-    SectionLabel("Andere Wecker-Apps")
-    Text("Damit Sprachbefehle wie „Stell einen Wecker“ bei Horologium landen, kannst du andere Uhr-Apps deaktivieren. Übertrage vorher deine Wecker!",
+    SectionLabel(T("Andere Wecker-Apps"))
+    Text(T("Damit Sprachbefehle wie „Stell einen Wecker“ bei Horologium landen, kannst du andere Uhr-Apps deaktivieren. Übertrage vorher deine Wecker!"),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    for ((pkg, label) in apps) SettingRow(label, "Tippen → „Deaktivieren“", onClick = {
+    for ((pkg, label) in apps) SettingRow(label, T("Tippen → „Deaktivieren“"), onClick = {
         ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
     })
 }

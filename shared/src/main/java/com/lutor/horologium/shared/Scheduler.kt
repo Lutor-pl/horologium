@@ -84,24 +84,19 @@ object Scheduler {
     fun scheduleTimer(ctx: Context, endAt: Long) = setClock(ctx, endAt, firePi(ctx, "timer", KIND_TIMER, 777))
     fun cancelTimer(ctx: Context) = am(ctx).cancel(firePi(ctx, "timer", KIND_TIMER, 777))
 
-    fun dayShort(d: Int) = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")[d - 1]
+    fun dayShort(d: Int) = com.lutor.horologium.shared.dayShort(d)
 
     fun daysText(days: Set<Int>): String = when {
-        days.isEmpty() -> "Einmalig"
-        days.size == 7 -> "Täglich"
-        days == setOf(1, 2, 3, 4, 5) -> "Mo – Fr"
-        days == setOf(6, 7) -> "Sa, So"
+        days.isEmpty() -> T("Einmalig")
+        days.size == 7 -> T("Täglich")
+        days == setOf(1, 2, 3, 4, 5) -> "${dayShort(1)} – ${dayShort(5)}"
+        days == setOf(6, 7) -> "${dayShort(6)}, ${dayShort(7)}"
         else -> days.sorted().joinToString(", ") { dayShort(it) }
     }
 
     fun untilText(t: ZonedDateTime, now: ZonedDateTime = ZonedDateTime.now()): String {
         val mins = java.time.Duration.between(now, t).toMinutes().coerceAtLeast(0)
-        val h = mins / 60; val m = mins % 60
-        return when {
-            h == 0L -> "in $m Min."
-            m == 0L -> "in $h Std."
-            else -> "in $h Std. $m Min."
-        }
+        return T("in %s", durText(mins))
     }
 
     @Suppress("unused")

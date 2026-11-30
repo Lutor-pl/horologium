@@ -65,7 +65,7 @@ object SyncManager {
         }.getOrElse { Log.w(TAG, "push failed", it); scheduleCheck(ctx); false }
     }
 
-    /** "Jetzt synchronisieren": sofort senden und bis zu 8 s auf die Bestätigung warten. */
+    /** T("Jetzt synchronisieren"): sofort senden und bis zu 8 s auf die Bestätigung warten. */
     suspend fun syncNowAndWait(ctx: Context): Boolean {
         val store = Store.get(ctx)
         if (!pushNow(ctx)) { store.markFailed(); return false }
@@ -133,15 +133,15 @@ class SyncCheckReceiver : BroadcastReceiver() {
         if (!store.sync.value.pending) return
         store.markFailed()
         Notif.ensure(ctx)
-        val other = if (Platform.isWatch) "Handy" else "Pixel Watch"
+        val other = if (Platform.isWatch) T("Handy") else T("Watch")
         val n = NotificationCompat.Builder(ctx, Notif.CH_SYNC)
             .setSmallIcon(Platform.smallIcon)
-            .setContentTitle("Synchronisierung fehlgeschlagen")
-            .setContentText("Änderungen sind nur auf diesem Gerät gespeichert. $other nicht erreichbar.")
+            .setContentTitle(T("Synchronisierung fehlgeschlagen"))
+            .setContentText(T("Änderungen sind nur auf diesem Gerät gespeichert. %s nicht erreichbar.", other))
             .setContentIntent(Notif.openAppPi(ctx, "sync"))
             .setAutoCancel(true)
             .setLocalOnly(true)
-            .addAction(0, "Erneut versuchen", PendingIntent.getBroadcast(ctx, 4243,
+            .addAction(0, T("Erneut versuchen"), PendingIntent.getBroadcast(ctx, 4243,
                 Intent(ctx, SyncRetryReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .build()
         runCatching { ctx.getSystemService(NotificationManager::class.java).notify(Notif.ID_SYNC, n) }
@@ -238,7 +238,7 @@ object TonePreview {
 /** Watch: Liste der Wecktöne (System + eigene, vom Handy übertragene Dateien). */
 object Tones {
     fun local(ctx: Context): ToneList {
-        val list = mutableListOf(ToneInfo("", "Standard-Weckton"))
+        val list = mutableListOf(ToneInfo("", T("Standard-Weckton")))
         runCatching {
             val rm = android.media.RingtoneManager(ctx).apply { setType(android.media.RingtoneManager.TYPE_ALARM) }
             val c = rm.cursor

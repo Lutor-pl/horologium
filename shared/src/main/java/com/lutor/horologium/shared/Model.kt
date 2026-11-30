@@ -12,7 +12,7 @@ object Vib {
     const val SANFT = 0
     const val MITTEL = 1
     const val STARK = 2
-    fun label(v: Int) = when (v) { SANFT -> "Sanft"; MITTEL -> "Mittel"; else -> "Stark" }
+    fun label(v: Int) = when (v) { SANFT -> T("Sanft"); MITTEL -> T("Mittel"); else -> T("Stark") }
 }
 
 /**
@@ -44,7 +44,7 @@ data class Alarm(
     val updatedAt: Long = System.currentTimeMillis(),
     val deleted: Boolean = false,
 ) {
-    val timeText: String get() = "%d:%02d".format(hour, minute)
+    val timeText: String get() = clockText(hour, minute)
     val isOnce: Boolean get() = days.isEmpty()
 }
 
@@ -53,7 +53,7 @@ data class SleepState(
     val goalMinutes: Int = 8 * 60,
     val reminder: Boolean = true,
     val reminderBefore: Int = 30,
-    val bedtimeAt: Long? = null,          // gesetzt durch "Ins Bett"
+    val bedtimeAt: Long? = null,          // gesetzt durch T("Ins Bett")
     val lastBedFrom: Long? = null,
     val lastBedTo: Long? = null,
     val updatedAt: Long = 0L,
@@ -65,10 +65,10 @@ data class WorldCity(val zone: String, val name: String)
 @Serializable
 data class CityList(val cities: List<WorldCity> = DEFAULT_CITIES, val updatedAt: Long = 0L)
 
-val DEFAULT_CITIES = listOf(
-    WorldCity("America/New_York", "New York"),
-    WorldCity("Europe/London", "London"),
-    WorldCity("Asia/Tokyo", "Tokio"),
+val DEFAULT_CITIES: List<WorldCity> get() = listOf(
+    WorldCity("America/New_York", T("New York")),
+    WorldCity("Europe/London", T("London")),
+    WorldCity("Asia/Tokyo", T("Tokio")),
 )
 
 /** Alles, was zwischen Handy und Watch abgeglichen wird. */

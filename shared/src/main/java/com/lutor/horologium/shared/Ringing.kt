@@ -41,11 +41,11 @@ object Notif {
 
     fun ensure(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH_ALARM, "Wecker & Timer", NotificationManager.IMPORTANCE_HIGH).apply {
+        nm.createNotificationChannel(NotificationChannel(CH_ALARM, T("Wecker & Timer"), NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(null, null); enableVibration(false); setBypassDnd(true)
         })
-        nm.createNotificationChannel(NotificationChannel(CH_INFO, "Schlaf & Hinweise", NotificationManager.IMPORTANCE_DEFAULT))
-        nm.createNotificationChannel(NotificationChannel(CH_SYNC, "Synchronisierung", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_INFO, T("Schlaf & Hinweise"), NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_SYNC, T("Synchronisierung"), NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     fun openAppPi(ctx: Context, extra: String? = null): PendingIntent {
@@ -60,6 +60,7 @@ object Notif {
 object Platform {
     @Volatile var isWatch: Boolean = false
     @Volatile var smallIcon: Int = android.R.drawable.ic_lock_idle_alarm
+    @Volatile var is24h: Boolean = true
 }
 
 class AlarmReceiver : BroadcastReceiver() {
@@ -121,12 +122,12 @@ class RingService : Service() {
         var volume = 100
         var withSound = true
         if (kind == Scheduler.KIND_TIMER) {
-            state = RingState(id, kind, "Timer", "0:00", store.getString("timerLabel") ?: "Timer abgelaufen")
+            state = RingState(id, kind, T("Timer"), "0:00", store.getString("timerLabel") ?: T("Timer abgelaufen"))
             toneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ascending = false
         } else {
             val a = store.alarm(id) ?: run { stopSelfClean(); return START_NOT_STICKY }
-            state = RingState(id, kind, a.name.ifBlank { "Wecker" }, a.timeText, Scheduler.daysText(a.days))
+            state = RingState(id, kind, a.name.ifBlank { T("Wecker") }, a.timeText, Scheduler.daysText(a.days))
             if (Platform.isWatch) {
                 withSound = a.watchRing
                 ascending = a.watchAscending
@@ -155,7 +156,7 @@ class RingService : Service() {
         fun act(a: String, req: Int) = PendingIntent.getService(this, req, Intent(this, RingService::class.java).setAction(a), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = NotificationCompat.Builder(this, Notif.CH_ALARM)
             .setSmallIcon(Platform.smallIcon)
-            .setContentTitle(if (s.kind == Scheduler.KIND_TIMER) "Timer abgelaufen" else "${s.title} · ${s.time}")
+            .setContentTitle(if (s.kind == Scheduler.KIND_TIMER) T("Timer abgelaufen") else "${s.title} · ${s.time}")
             .setContentText(s.subtitle)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -163,8 +164,8 @@ class RingService : Service() {
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
             .setLocalOnly(true)
-            .addAction(0, "Aus", act(ACT_DISMISS, 11))
-        if (s.kind != Scheduler.KIND_TIMER) b.addAction(0, "Schlummern", act(ACT_SNOOZE, 12))
+            .addAction(0, T("Aus"), act(ACT_DISMISS, 11))
+        if (s.kind != Scheduler.KIND_TIMER) b.addAction(0, T("Schlummern"), act(ACT_SNOOZE, 12))
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         ServiceCompat.startForeground(this, Notif.ID_RING, b.build(), type)
         runCatching { startActivity(ui) }
@@ -236,7 +237,7 @@ class RingService : Service() {
         const val ACT_SNOOZE = "com.lutor.horologium.action.SNOOZE"
         val current = MutableStateFlow<RingState?>(null)
         val ringing: StateFlow<RingState?> get() = current
-        /** Nach dem Ausschalten: "Im Bett verbracht"-Info für die Oberfläche. */
+        /** Nach dem Ausschalten: T("Im Bett verbracht")-Info für die Oberfläche. */
         val lastBedSummary = MutableStateFlow<Pair<Long, Long>?>(null)
 
         fun dismiss(ctx: Context) = ctx.startService(Intent(ctx, RingService::class.java).setAction(ACT_DISMISS))

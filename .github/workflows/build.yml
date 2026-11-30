@@ -40,21 +40,23 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :mobile:assembleRelease :wear:assembleRelease --no-daemon
+          ./gradlew :mobile:assembleRelease :wear:assembleRelease :mobile:bundleRelease :wear:bundleRelease --no-daemon
           mkdir -p out
           cp mobile/build/outputs/apk/release/mobile-release.apk out/Horologium-Handy.apk
           cp wear/build/outputs/apk/release/wear-release.apk out/Horologium-Watch.apk
+          cp mobile/build/outputs/bundle/release/mobile-release.aab out/Horologium-Handy.aab
+          cp wear/build/outputs/bundle/release/wear-release.aab out/Horologium-Watch.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: Horologium-APKs
-          path: out/*.apk
+          path: out/*
 
       - name: Release erstellen
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: out/*.apk
+          files: out/*
 
       - name: Schlüssel entfernen
         if: always()

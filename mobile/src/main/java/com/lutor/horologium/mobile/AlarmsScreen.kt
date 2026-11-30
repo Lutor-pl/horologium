@@ -4,6 +4,7 @@
  */
 package com.lutor.horologium.mobile
 
+import com.lutor.horologium.shared.T
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -96,8 +97,8 @@ fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
         val wide = maxWidth > 640.dp
         val header: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ScreenTitle("Wecker", Modifier.weight(1f))
-                IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, "Einstellungen") }
+                ScreenTitle(T("Wecker"), Modifier.weight(1f))
+                IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, T("Einstellungen")) }
             }
         }
         val banner: @Composable () -> Unit = {
@@ -107,7 +108,7 @@ fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
         }
         val hero: @Composable (Modifier) -> Unit = { m ->
             if (next != null) NextAlarmHero(next.first, next.second, now, m)
-            else Card(m.fillMaxWidth(), radius = 26) { Text("Kein Wecker aktiv", style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant) }
+            else Card(m.fillMaxWidth(), radius = 26) { Text(T("Kein Wecker aktiv"), style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant) }
         }
         val list: @Composable (Modifier) -> Unit = { m ->
             LazyColumn(m, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 96.dp)) {
@@ -123,7 +124,7 @@ fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
                     )
                 }
                 if (alarms.isEmpty()) item {
-                    Text("Noch keine Wecker. Tippe auf +, um einen hinzuzufügen.", color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp))
+                    Text(T("Noch keine Wecker. Tippe auf +, um einen hinzuzufügen."), color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp))
                 }
             }
         }
@@ -141,16 +142,16 @@ fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
             onClick = { onEdit(null) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
             containerColor = cs.primary, contentColor = cs.onPrimary, shape = RoundedCornerShape(20.dp),
-        ) { Icon(Icons.Filled.Add, "Wecker hinzufügen") }
+        ) { Icon(Icons.Filled.Add, T("Wecker hinzufügen")) }
     }
 
     confirmDelete?.let { a ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Wecker löschen?") },
-            text = { Text("${a.name.ifBlank { "Wecker" }} · ${a.timeText} wird auf Handy und Watch gelöscht.") },
-            confirmButton = { Button(onClick = { store.delete(a.id); confirmDelete = null }) { Text("Löschen") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Abbrechen") } },
+            title = { Text(T("Wecker löschen?")) },
+            text = { Text(T("%s wird auf Handy und Watch gelöscht.", "${a.name.ifBlank { T("Wecker") }} · ${a.timeText}")) },
+            confirmButton = { Button(onClick = { store.delete(a.id); confirmDelete = null }) { Text(T("Löschen")) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(T("Abbrechen")) } },
         )
     }
 }
@@ -164,12 +165,12 @@ fun NextAlarmHero(a: Alarm, at: ZonedDateTime, now: ZonedDateTime, modifier: Mod
     val muted = if (dark) cs.onSurfaceVariant else cs.onPrimary.copy(alpha = 0.85f)
     Card(modifier.fillMaxWidth(), color = bg, radius = 26, pad = PaddingValues(horizontal = 20.dp, vertical = 16.dp)) {
         Column {
-            Text("Nächster Wecker · ${Scheduler.untilText(at, now)}" + (if (a.name.isNotBlank()) " · ${a.name}" else ""), color = muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(T("Nächster Wecker · %s", Scheduler.untilText(at, now)) + (if (a.name.isNotBlank()) " · ${a.name}" else ""), color = muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text(a.timeText, color = time, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 68.sp)
             Spacer(Modifier.height(6.dp))
             if (dark) DayPills(a.days)
             else DayPills(a.days, onColor = cs.onPrimary, onText = cs.primary, offColor = cs.onPrimary.copy(alpha = 0.16f), offText = cs.onPrimary)
-            if (a.days.isEmpty()) Text("Einmalig", color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            if (a.days.isEmpty()) Text(T("Einmalig"), color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }
@@ -188,11 +189,11 @@ fun AlarmCard(a: Alarm, expanded: Boolean, unsynced: Boolean, onToggleExpand: ()
                 if (a.name.isNotBlank()) Text(a.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (expanded) cs.primary else cs.onSurfaceVariant)
                 Text(a.timeText, fontSize = if (expanded) 40.sp else 26.sp, fontWeight = FontWeight.ExtraBold,
                     color = if (a.enabled) cs.onSurface else cs.onSurfaceVariant)
-                if (unsynced) WarnChip("Noch nicht synchronisiert")
+                if (unsynced) WarnChip(T("Noch nicht synchronisiert"))
                 else if (!expanded) Text(Scheduler.daysText(a.days), fontSize = 12.sp, color = cs.onSurfaceVariant)
             }
             IconButton(onClick = onToggleExpand) {
-                Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, if (expanded) "Zuklappen" else "Aufklappen", tint = cs.onSurfaceVariant)
+                Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, if (expanded) T("Zuklappen") else T("Aufklappen"), tint = cs.onSurfaceVariant)
             }
             Switch(checked = a.enabled, onCheckedChange = onEnabled, modifier = Modifier.padding(end = 6.dp))
         }
@@ -200,18 +201,18 @@ fun AlarmCard(a: Alarm, expanded: Boolean, unsynced: Boolean, onToggleExpand: ()
             Spacer(Modifier.height(8.dp))
             DayPills(a.days)
             Spacer(Modifier.height(10.dp))
-            InfoLine("Weckton", (a.phoneToneTitle ?: "Systemton") + if (a.ascending) " · ansteigend" else "")
-            InfoLine("Vibration", Vib.label(a.vibration) + " · Schlummern ${a.snoozeMinutes} Min.")
-            InfoLine("Watch", if (a.watchRing) "Klingeln + ${Vib.label(a.watchVibration).lowercase()}e Vibration" else "Nur ${Vib.label(a.watchVibration).lowercase()}e Vibration")
+            InfoLine(T("Weckton"), (a.phoneToneTitle ?: T("Systemton")) + if (a.ascending) " · ansteigend" else "")
+            InfoLine(T("Vibration"), Vib.label(a.vibration) + " · " + T("Schlummern %d Min.", a.snoozeMinutes))
+            InfoLine(T("Watch"), if (a.watchRing) T("Ton + Vibration (%s)", Vib.label(a.watchVibration)) else T("Nur Vibration (%s)", Vib.label(a.watchVibration)))
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 6.dp)) {
                 Button(onClick = onEdit, modifier = Modifier.weight(1f).height(48.dp)) {
-                    Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Bearbeiten")
+                    Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(T("Bearbeiten"))
                 }
                 Spacer(Modifier.width(8.dp))
                 FilledTonalIconButton(onClick = onDelete, modifier = Modifier.size(48.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(contentColor = cs.error)) {
-                    Icon(Icons.Outlined.Delete, "Wecker löschen")
+                    Icon(Icons.Outlined.Delete, T("Wecker löschen"))
                 }
             }
         }

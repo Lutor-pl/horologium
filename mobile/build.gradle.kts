@@ -14,12 +14,17 @@ android {
     namespace = "com.lutor.horologium.mobile"
     compileSdk = 36
 
+    androidResources {
+        // Nur die unterstützten Sprachen ins Paket – spart Platz und hält Systemtexte einheitlich.
+        localeFilters += listOf("de", "en", "pl", "fr", "es", "it", "tr")
+    }
     defaultConfig {
         // Gleicher Paketname für Handy und Watch – Voraussetzung für die Synchronisierung.
         applicationId = "com.lutor.horologium"
         minSdk = 26
         targetSdk = 36
-        versionCode = extra["autoVersionCode"] as Int
+        // Play verlangt eindeutige Versionscodes: Handy endet auf 0, Watch auf 1
+        versionCode = (extra["autoVersionCode"] as Int) * 10 + 0
         versionName = "1.0." + (extra["autoVersionCode"] as Int)
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -55,6 +60,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 
 dependencies {
     implementation(project(":shared"))
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation(platform("androidx.compose:compose-bom:2025.09.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")

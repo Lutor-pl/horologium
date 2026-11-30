@@ -14,7 +14,7 @@ data class TimerState(
     val totalMs: Long = 10 * 60_000L,
     val endAt: Long = 0L,          // Wanduhrzeit, wenn läuft
     val pausedLeft: Long = 0L,     // > 0, wenn pausiert
-    val label: String = "Timer",
+    val label: String = T("Timer"),
 ) {
     val running get() = endAt > 0L
     val paused get() = !running && pausedLeft > 0L

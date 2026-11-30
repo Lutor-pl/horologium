@@ -4,6 +4,7 @@
  */
 package com.lutor.horologium.mobile
 
+import com.lutor.horologium.shared.T
 import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Build
@@ -65,14 +66,14 @@ class RingActivity : ComponentActivity() {
                         Spacer(Modifier.height(10.dp))
                         Text(s.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = cs.primary)
                         Text(if (s.kind == Scheduler.KIND_TIMER) "0:00" else s.time, fontSize = 96.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(if (s.kind == Scheduler.KIND_TIMER) s.subtitle else "Guten Morgen · ${s.subtitle}", color = cs.onSurfaceVariant, fontSize = 16.sp)
+                        Text(if (s.kind == Scheduler.KIND_TIMER) s.subtitle else T("Guten Morgen") + " · " + s.subtitle, color = cs.onSurfaceVariant, fontSize = 16.sp)
                         Spacer(Modifier.height(48.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             if (s.kind != Scheduler.KIND_TIMER) FilledTonalButton(onClick = { RingService.snooze(this@RingActivity) }, modifier = Modifier.width(150.dp).height(64.dp), shape = RoundedCornerShape(32.dp)) {
-                                Text("Schlummern", fontSize = 17.sp)
+                                Text(T("Schlummern"), fontSize = 17.sp)
                             }
                             Button(onClick = { RingService.dismiss(this@RingActivity) }, modifier = Modifier.width(150.dp).height(64.dp), shape = RoundedCornerShape(32.dp)) {
-                                Text("Aus", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text(T("Aus"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -108,16 +109,16 @@ class VoiceActivity : ComponentActivity() {
                     vibration = if (i.getBooleanExtra(AlarmClock.EXTRA_VIBRATE, true)) com.lutor.horologium.shared.Vib.STARK else com.lutor.horologium.shared.Vib.SANFT,
                 )
                 store.upsert(a)
-                android.widget.Toast.makeText(this, "Wecker ${a.timeText} gestellt", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this, T("Wecker %s gestellt", a.timeText), android.widget.Toast.LENGTH_SHORT).show()
                 if (!i.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false)) openMain(null)
             }
             AlarmClock.ACTION_SET_TIMER -> {
                 val sec = i.getIntExtra(AlarmClock.EXTRA_LENGTH, 0)
                 if (sec <= 0) { openMain("timer"); return }
                 TimerLogic.setTotal(this, sec * 1000L)
-                TimerLogic.setLabel(this, i.getStringExtra(AlarmClock.EXTRA_MESSAGE) ?: "Timer")
+                TimerLogic.setLabel(this, i.getStringExtra(AlarmClock.EXTRA_MESSAGE) ?: T("Timer"))
                 TimerLogic.start(this)
-                android.widget.Toast.makeText(this, "Timer gestartet", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this, T("Timer gestartet"), android.widget.Toast.LENGTH_SHORT).show()
                 if (!i.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false)) openMain("timer")
             }
             AlarmClock.ACTION_DISMISS_ALARM, AlarmClock.ACTION_DISMISS_TIMER -> if (RingService.current.value != null) RingService.dismiss(this)

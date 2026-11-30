@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Ring mit Lücke oben (Horologium, Zeiger 6:15) -->
+    <path android:pathData="M60,28.7A26,26 0,1 1,48 28.7" android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M54,54l-1.5,11.8" android:strokeColor="#8BA4EE" android:strokeWidth="5" android:strokeLineCap="round"/>
+    <path android:pathData="M54,54H70" android:strokeColor="#FF8A3D" android:strokeWidth="5" android:strokeLineCap="round"/>
+    <path android:pathData="M54,28m-4.8,0a4.8,4.8 0,1 1,9.6 0a4.8,4.8 0,1 1,-9.6 0" android:fillColor="#8BA4EE"/>
+    <path android:pathData="M54,54m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" android:fillColor="#FFFFFF"/>
+</vector>

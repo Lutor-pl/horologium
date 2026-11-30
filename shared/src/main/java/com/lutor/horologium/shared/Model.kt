@@ -1,0 +1,98 @@
+/*
+ * Horologium – Wecker für Handy und Watch
+ * © 2026 Lutor. Alle Rechte vorbehalten.
+ */
+package com.lutor.horologium.shared
+
+import kotlinx.serialization.Serializable
+import java.util.UUID
+
+/** Vibrationsstärke: 0 = sanft, 1 = mittel, 2 = stark. */
+object Vib {
+    const val SANFT = 0
+    const val MITTEL = 1
+    const val STARK = 2
+    fun label(v: Int) = when (v) { SANFT -> "Sanft"; MITTEL -> "Mittel"; else -> "Stark" }
+}
+
+/**
+ * Ein Wecker. Wochentage: 1 = Montag … 7 = Sonntag. Leere Menge = einmalig.
+ * [updatedAt] entscheidet bei der Synchronisierung: die neuere Änderung gewinnt.
+ * Gelöschte Wecker bleiben als "deleted" stehen, damit das Löschen auch synchronisiert wird.
+ */
+@Serializable
+data class Alarm(
+    val id: String = UUID.randomUUID().toString(),
+    val hour: Int = 7,
+    val minute: Int = 0,
+    val name: String = "",
+    val days: Set<Int> = emptySet(),
+    val enabled: Boolean = true,
+    // Handy
+    val phoneTone: String? = null,        // null = Systemton aus den Einstellungen
+    val phoneToneTitle: String? = null,
+    val ascending: Boolean = true,
+    val volume: Int = 80,
+    val vibration: Int = Vib.STARK,
+    val snoozeMinutes: Int = 9,
+    // Watch
+    val watchRing: Boolean = true,
+    val watchTone: String? = null,        // null = Standard-Weckton der Watch
+    val watchToneTitle: String? = null,
+    val watchAscending: Boolean = true,
+    val watchVibration: Int = Vib.STARK,
+    val updatedAt: Long = System.currentTimeMillis(),
+    val deleted: Boolean = false,
+) {
+    val timeText: String get() = "%d:%02d".format(hour, minute)
+    val isOnce: Boolean get() = days.isEmpty()
+}
+
+@Serializable
+data class SleepState(
+    val goalMinutes: Int = 8 * 60,
+    val reminder: Boolean = true,
+    val reminderBefore: Int = 30,
+    val bedtimeAt: Long? = null,          // gesetzt durch "Ins Bett"
+    val lastBedFrom: Long? = null,
+    val lastBedTo: Long? = null,
+    val updatedAt: Long = 0L,
+)
+
+@Serializable
+data class WorldCity(val zone: String, val name: String)
+
+@Serializable
+data class CityList(val cities: List<WorldCity> = DEFAULT_CITIES, val updatedAt: Long = 0L)
+
+val DEFAULT_CITIES = listOf(
+    WorldCity("America/New_York", "New York"),
+    WorldCity("Europe/London", "London"),
+    WorldCity("Asia/Tokyo", "Tokio"),
+)
+
+/** Alles, was zwischen Handy und Watch abgeglichen wird. */
+@Serializable
+data class SyncState(
+    val alarms: List<Alarm> = emptyList(),
+    val sleep: SleepState = SleepState(),
+    val cities: CityList = CityList(),
+    val sentAt: Long = System.currentTimeMillis(),
+    val sender: String = "",
+)
+
+@Serializable
+data class ToneInfo(val uri: String, val title: String)
+
+@Serializable
+data class ToneList(val tones: List<ToneInfo> = emptyList())
+
+object Paths {
+    const val STATE = "/horologium/state"
+    const val TONES = "/horologium/tones"
+    const val MSG_ACK = "/horologium/ack"
+    const val MSG_DISMISS = "/horologium/dismiss"
+    const val MSG_PREVIEW = "/horologium/preview"
+    const val MSG_SYNC_NOW = "/horologium/sync-now"
+    const val CHANNEL_TONE = "/horologium/tonefile/"
+}

@@ -1,0 +1,86 @@
+/*
+ * Horologium – Wecker für Handy und Watch
+ * © 2026 Lutor. Alle Rechte vorbehalten.
+ */
+package com.lutor.horologium.wear
+
+import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.wear.compose.material3.ColorScheme
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Typography
+import androidx.wear.compose.material3.dynamicColorScheme
+import com.lutor.horologium.shared.Notif
+import com.lutor.horologium.shared.Platform
+import com.lutor.horologium.shared.Scheduler
+import com.lutor.horologium.shared.Store
+import com.lutor.horologium.shared.SyncManager
+import com.lutor.horologium.shared.TimerLogic
+import com.lutor.horologium.shared.Tones
+import com.lutor.horologium.shared.R as SR
+
+class WearApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Platform.isWatch = true
+        Platform.smallIcon = R.drawable.ic_stat_horologium
+        Notif.ensure(this)
+        Store.get(this)
+        TimerLogic.restore(this)
+        Scheduler.rescheduleAll(this)
+        Tones.publishLocal(this)
+        SyncManager.push(this)
+    }
+}
+
+object W {
+    val bg = Color(0xFF0E1220)
+    val surf = Color(0xFF171C2E)
+    val surf2 = Color(0xFF22304A)
+    val text = Color(0xFFE8EAF2)
+    val muted = Color(0xFF9AA3B8)
+    val accent = Color(0xFF8BA4EE)
+    val onAccent = Color(0xFF0E1220)
+    val warnBg = Color(0xFF3A2A12)
+    val warnFg = Color(0xFFFFD27A)
+    val okBg = Color(0xFF13261F)
+    val okFg = Color(0xFF9BE7C1)
+}
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun mr(w: Int) = Font(SR.font.manrope, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+val Manrope = FontFamily(mr(500), mr(600), mr(700), mr(800))
+
+private val BlueScheme = ColorScheme(
+    primary = W.accent, onPrimary = W.onAccent,
+    primaryContainer = Color(0xFF2B3450), onPrimaryContainer = W.text,
+    secondaryContainer = W.surf2, onSecondaryContainer = W.text,
+    surfaceContainer = W.surf, surfaceContainerLow = W.surf, surfaceContainerHigh = W.surf2,
+    onSurface = W.text, onSurfaceVariant = W.muted, background = Color.Black, onBackground = W.text,
+)
+
+@Composable
+fun WearTheme(content: @Composable () -> Unit) {
+    // Farbe vom Zifferblatt (Wear OS 6), sonst Blau – Hintergrund bleibt immer dunkel.
+    val dyn = dynamicColorScheme(LocalContext.current)
+    val t = Typography()
+    fun TextStyle.m() = copy(fontFamily = Manrope)
+    MaterialTheme(
+        colorScheme = dyn ?: BlueScheme,
+        typography = Typography(
+            displayLarge = t.displayLarge.m(), displayMedium = t.displayMedium.m(), displaySmall = t.displaySmall.m(),
+            titleLarge = t.titleLarge.m(), titleMedium = t.titleMedium.m(), titleSmall = t.titleSmall.m(),
+            labelLarge = t.labelLarge.m(), labelMedium = t.labelMedium.m(), labelSmall = t.labelSmall.m(),
+            bodyLarge = t.bodyLarge.m(), bodyMedium = t.bodyMedium.m(), bodySmall = t.bodySmall.m(),
+        ),
+        content = content,
+    )
+}

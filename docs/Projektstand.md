@@ -1,6 +1,6 @@
 # Horologium – Projektstand
 
-*Entwickelt von Lutor · Stand: 30. November 2026*
+*Entwickelt von Lutor · Stand: 1. Dezember 2026*
 
 Dieses Dokument fasst alle Entscheidungen, Funktionen und offenen Punkte aus der Entwicklung zusammen, damit nichts verloren geht.
 
@@ -101,3 +101,72 @@ Der Name **Horologium** kommt aus dem Lateinischen (Uhr).
 ./gradlew :mobile:assembleRelease :wear:assembleRelease :mobile:bundleRelease :wear:bundleRelease
 ```
 Die Ergebnisse liegen in `mobile/build/outputs/…` und `wear/build/outputs/…`.
+
+
+---
+
+# Nachtrag 1. Dezember 2026
+
+## Design-Änderungen (umgesetzt)
+- **Untere Leiste:** keine Beschriftungen, größere Symbole.
+- **Wecker-Startseite:**
+  - Überschrift „Wecker“ nur, wenn es gar keinen Wecker gibt.
+  - Sonst oben orange „Wecker in … Std. … Min.“; sind alle aus: „Kein Wecker aktiv“ (grau).
+  - Breite, etwas höhere Kacheln: Name über der Uhrzeit, darunter die Tage als Kreise (Buchstaben mittig).
+  - Zur Seite wischen (links/rechts) löscht, mit „Rückgängig“.
+  - Lange Namen laufen als Laufschrift.
+- **Wecker bearbeiten** (Stil wie Google Uhr):
+  - Oben die Uhrzeit, rechts „Bearbeiten“; sobald etwas geändert wird, wird daraus „Speichern“. Kein Löschen-Knopf.
+  - Zeilen: Name · Ton (nur Tonname) · Lautstärke (Untermenü mit Regler) · Ansteigend (Schalter) · Vibration (antippen: Sanft/Mittel/Stark) · Schlummern · Watch.
+  - Ton-Auswahl: Suche, „Meine Töne“ (+ Hinzufügen), „Töne des Handys“, mit Vorhören; ohne YouTube Music und ohne Systemauswahl.
+  - Watch-Untermenü: Klingeln, Ansteigend, Vibration (antippen), „Wie am Handy“ (immer derselbe Ton wie am Handy, wird beim Speichern übertragen), Liste der übertragenen Töne auf der Watch mit Löschen, „Auf der Watch anhören“.
+- **Timer:**
+  - Schnellwahl 1/5/10/15 Min. als große Kacheln in zwei Reihen, dazu eine Plus-Kachel für eigene Zeiten.
+  - Eigene Zeiten werden gespeichert (max. 6); lange drücken entfernt sie.
+  - Zeit-Dialog: Std. / Min. / Sek., unten bündig „Abbrechen“ / „Hinzufügen“.
+- **Stoppuhr:** „Reset“ statt „Zurücksetzen“.
+- **Schlaf:**
+  - Nur noch Schlafziel und Erinnerung (15/30/45 Min., über die Breite verteilt).
+  - Entfernt: „Ins Bett“ samt Kachel, Komplikation und „Nicht stören“-Steuerung, „Heute ins Bett um“ und die Morgen-Auswertung.
+- **Watch-Klingelbildschirm:** Name, Uhrzeit, großer „Aus“-Knopf, kleines „Schlummern“. Die Watch-Wecker lassen sich durch Wischen löschen.
+- **Schrift:** weiterhin Manrope. Vorschläge A–E liegen als Bild vor; Empfehlung: Outfit.
+
+## Fehlerbehebungen
+- Klingelton-Vorhören repariert, mit Ausweichtönen (Samsung ohne Standard-Weckton) und Hinweis bei Wecker-Lautstärke 0.
+- Editor-Zustand bleibt beim Falten bzw. bei der Tonauswahl erhalten.
+- Vibration ist als Wecker gekennzeichnet → klingelt auch im Schlafenszeitmodus und bei „Nicht stören“; das Display wird eingeschaltet.
+- Zeitumstellung: Termine werden je Tag aus Datum + Uhrzeit berechnet; Sommer-/Winterzeit und Zeitzonenwechsel werden automatisch berücksichtigt.
+- Die Watch klingelt selbstständig über ihren eigenen Wecker-Dienst, auch ohne Handy.
+
+## Watch: Klingel-Bildschirm – Diagnose und Lösung
+- **Befund per ADB-Protokoll auf der Pixel Watch 4 (Wear OS 6 / API 37):**
+  - `POST_NOTIFICATIONS` war nicht erteilt.
+  - Hintergrundstart des Bildschirms blockiert (`BAL_BLOCK`), auch über den AlarmManager-Activity-Weg (`realCallerStartMode DENIED`).
+  - App-Op `USE_FULL_SCREEN_INTENT` abgelehnt (selbst installierte App).
+- **Lösung für selbst installierte Versionen** – einmalig per ADB (macht `Installieren.command` automatisch):
+  ```
+  adb -s IP:PORT shell pm grant com.lutor.horologium android.permission.POST_NOTIFICATIONS
+  adb -s IP:PORT shell appops set com.lutor.horologium USE_FULL_SCREEN_INTENT allow
+  adb -s IP:PORT shell appops set com.lutor.horologium SYSTEM_ALERT_WINDOW allow
+  ```
+  Ergebnis: Der Klingel-Bildschirm erscheint (getestet 1.12.2026).
+- **Über Google Play:**
+  - Die Vollbild-Erlaubnis gibt es für Wecker-Apps automatisch (Erklärung in der Play Console ausfüllen).
+  - Die Benachrichtigungs-Erlaubnis fragt die App selbst ab.
+  - Im internen Test prüfen, ob Vollbild allein reicht (ohne Überlagerung).
+- Die App zeigt gelbe Hinweis-Knöpfe, falls eine Erlaubnis fehlt.
+
+## Werkzeuge im Ordner `~/Downloads/Horologium`
+- `Installieren.command` – installiert Handy (USB oder WLAN) und Watch (WLAN) und setzt die Freigaben.
+- `Diagnose-Watch.command` – zeichnet das Protokoll auf der Watch auf.
+- Protokoll manuell holen: `adb -s IP:PORT logcat -d -v time > ~/Downloads/Horologium/watch-log.txt`
+- Samsung: Für USB/WLAN-Debugging muss „Automatische Sperre“ aus sein (Einstellungen → Sicherheit und Datenschutz).
+
+## Versionen am 1.12.2026
+- Handy 4815550, Watch 4815961 (mit Überlagerungs-Berechtigung).
+
+## Offen
+- Play Console: Identitätsbestätigung des Kontos „Lutor“ abwarten → interner Test (Handy- und Wear-OS-Track).
+- GitHub-Release `1.0.0-test1` von Hand anlegen (Release-Erstellung ist aus der Sitzung gesperrt).
+- Schriftwahl A–E.
+- Test auf anderen Uhren (z. B. Samsung Galaxy Watch).

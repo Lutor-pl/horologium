@@ -142,7 +142,6 @@ class Store private constructor(ctx: Context) {
         if (remote.sleep.updatedAt > _sleep.value.updatedAt) {
             val before = _sleep.value
             _sleep.value = remote.sleep; save("sleep", remote.sleep); changed = true
-            SleepManager.onRemoteSleepChange(app, before, remote.sleep)
         }
         if (remote.cities.updatedAt > _cities.value.updatedAt) {
             _cities.value = remote.cities; save("cities", remote.cities); changed = true

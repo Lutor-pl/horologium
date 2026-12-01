@@ -99,6 +99,7 @@ data class RingState(val id: String, val kind: String, val title: String, val ti
  */
 class RingService : Service() {
     private var player: MediaPlayer? = null
+    private var screenWake: PowerManager.WakeLock? = null
     private var vibrator: Vibrator? = null
     private val h = Handler(Looper.getMainLooper())
     private var wake: PowerManager.WakeLock? = null
@@ -145,6 +146,12 @@ class RingService : Service() {
         current.value = state
         startForegroundWithUi(state)
         wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "horologium:ring").apply { acquire(10 * 60_000L) }
+        // Display einschalten (auch im Schlafenszeitmodus der Watch, wo Anheben/Tippen das Display nicht weckt)
+        screenWake = runCatching {
+            @Suppress("DEPRECATION")
+            getSystemService(PowerManager::class.java).newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "horologium:screen").apply { acquire(60_000L) }
+        }.getOrNull()
         if (withSound) startSound(toneUri, ascending, volume)
         startVibration(vib, ascending)
         // Nach 10 Minuten automatisch schlummern bzw. beenden
@@ -236,8 +243,9 @@ class RingService : Service() {
             val timings = longArrayOf(0, 600, 400, 600, 900)
             val amps = intArrayOf(0, amp, 0, amp, 0)
             runCatching {
-                if (vibrator?.hasAmplitudeControl() == true) vibrator?.vibrate(VibrationEffect.createWaveform(timings, amps, 0))
-                else vibrator?.vibrate(VibrationEffect.createWaveform(timings, 0))
+                val effect = if (vibrator?.hasAmplitudeControl() == true) VibrationEffect.createWaveform(timings, amps, 0)
+                    else VibrationEffect.createWaveform(timings, 0)
+                alarmVibrate(vibrator, effect)
             }
         }
         play()
@@ -245,6 +253,7 @@ class RingService : Service() {
     }
 
     private fun stopSelfClean() {
+        runCatching { screenWake?.release() }; screenWake = null
         h.removeCallbacksAndMessages(null)
         runCatching { player?.stop(); player?.release() }; player = null
         runCatching { vibrator?.cancel() }
@@ -277,7 +286,6 @@ class RingService : Service() {
                 Scheduler.snooze(ctx, a)
             } else {
                 if (a.isOnce) store.upsert(a.copy(enabled = false))
-                if (!fromRemote) SleepManager.onAlarmDismissed(ctx)
             }
             if (!fromRemote) SyncManager.sendDismiss(ctx, id, snooze)
         }
@@ -289,4 +297,15 @@ fun resolveTone(ctx: Context, s: String?): Uri? = when {
     s.isNullOrBlank() -> null
     s.startsWith("custom:") -> Uri.fromFile(java.io.File(java.io.File(ctx.filesDir, "tones"), s.removePrefix("custom:")))
     else -> Uri.parse(s)
+}
+
+
+/**
+ * Vibriert als Wecker. Ohne diese Kennzeichnung unterdrücken „Nicht stören“ und der
+ * Schlafenszeitmodus der Watch die Vibration.
+ */
+fun alarmVibrate(v: android.os.Vibrator?, effect: VibrationEffect) {
+    if (v == null) return
+    if (Build.VERSION.SDK_INT >= 33) v.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_ALARM))
+    else @Suppress("DEPRECATION") v.vibrate(effect, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
 }

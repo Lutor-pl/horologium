@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
@@ -148,6 +149,7 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
     val isNew = id == null || store.alarm(id) == null
     // rememberSaveable: Änderungen gehen nicht verloren, wenn Android die App beim Öffnen der Tonauswahl neu aufbaut.
     var a by rememberSaveable(stateSaver = AlarmSaver) { mutableStateOf(id?.let { store.alarm(it) } ?: store.newAlarm(7, 0).copy(days = setOf(1, 2, 3, 4, 5))) }
+    val original = rememberSaveable(stateSaver = AlarmSaver) { mutableStateOf(a) }.value
     var sub by rememberSaveable { mutableStateOf(Sub.NONE) }
     var pickTime by remember { mutableStateOf(false) }
     var savedSheet by remember { mutableStateOf(false) }
@@ -164,8 +166,9 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
     var editName by remember { mutableStateOf(false) }
     val save: () -> Unit = {
         scope.launch {
-            var out = a.copy(enabled = true)
-            if (out.watchSameAsPhone) out = transferPhoneToneToWatch(ctx, out)
+            // Die Watch nutzt immer denselben Ton wie das Handy – er wird beim Speichern übertragen.
+            var out = a.copy(enabled = true, watchSameAsPhone = true)
+            out = transferPhoneToneToWatch(ctx, out)
             store.upsert(out)
             val ok = SyncManager.pushNow(ctx)
             if (ok) onClose() else { a = out; savedSheet = true }
@@ -184,7 +187,9 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
         // Uhrzeit groß, daneben „Bearbeiten“ (öffnet die Zeitauswahl)
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(a.timeText, fontSize = 60.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clickable { pickTime = true })
-            Button(onClick = { pickTime = true }, colors = ButtonDefaults.buttonColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.onSurface),
+            // „Bearbeiten“ öffnet die Zeitauswahl; sobald etwas geändert wurde (oder bei neuem Wecker) wird daraus „Speichern“.
+            if (isNew || a != original) Button(onClick = save, modifier = Modifier.height(52.dp)) { Text(T("Speichern"), fontWeight = FontWeight.ExtraBold) }
+            else Button(onClick = { pickTime = true }, colors = ButtonDefaults.buttonColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.onSurface),
                 modifier = Modifier.height(52.dp)) { Text(T("Bearbeiten"), fontWeight = FontWeight.Bold) }
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -200,6 +205,8 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
                 RowDivider()
                 IconRow(Icons.AutoMirrored.Outlined.VolumeUp, T("Lautstärke"), "${a.volume} %") { sub = Sub.VOLUME }
                 RowDivider()
+                IconRow(Icons.AutoMirrored.Outlined.TrendingUp, T("Ansteigend"), "", trailing = { Switch(a.ascending, { a = a.copy(ascending = it) }) }) { a = a.copy(ascending = !a.ascending) }
+                RowDivider()
                 IconRow(Icons.Outlined.Vibration, T("Vibration"), Vib.label(a.vibration)) { a = a.copy(vibration = (a.vibration + 1) % 3) }
                 RowDivider()
                 IconRow(Icons.Outlined.Snooze, T("Schlummern"), T("%d Min.", a.snoozeMinutes)) {
@@ -208,12 +215,6 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
                 RowDivider()
                 IconRow(Icons.Outlined.Watch, T("Watch"), "") { sub = Sub.WATCH_TONE }
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!isNew) Button(onClick = { confirmDelete = true }, colors = ButtonDefaults.buttonColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.error),
-                modifier = Modifier.height(56.dp)) { Text(T("Löschen"), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-            Spacer(Modifier.weight(1f))
-            Button(onClick = save, modifier = Modifier.height(56.dp).widthIn(min = 150.dp)) { Text(T("Speichern"), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -256,7 +257,6 @@ private fun VolumeScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit
         SubHeader(T("Lautstärke"), onBack)
         Card(pad = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
             Column {
-                SettingRow(T("Ansteigend"), T("Startet leise, wird in 30 Sek. laut"), trailing = { Switch(a.ascending, { onChange(a.copy(ascending = it)) }) })
                 Text(T("Lautstärke") + " · ${a.volume} %", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
                 Slider(value = a.volume / 100f, onValueChange = { onChange(a.copy(volume = (it * 100).toInt())) },
                     onValueChangeFinished = { preview(ctx, a.phoneTone, a.volume) }, valueRange = 0.1f..1f)
@@ -285,7 +285,7 @@ private fun ToneItem(title: String, selected: Boolean, icon: androidx.compose.ui
 
 /** Einstellungszeile mit Symbol; lange Werte brechen um und die Zeile wird höher. */
 @Composable
-private fun IconRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, sub: String? = null, onClick: () -> Unit) {
+private fun IconRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, sub: String? = null, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 11.dp).heightIn(min = 26.dp),
         verticalAlignment = Alignment.Top) {
         Icon(icon, null, tint = cs.onSurfaceVariant, modifier = Modifier.padding(top = 1.dp).size(24.dp))
@@ -293,7 +293,8 @@ private fun IconRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label
         Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 1.dp))
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-            if (value.isNotEmpty()) Text(value, fontSize = 15.sp, textAlign = TextAlign.End, color = cs.onSurfaceVariant)
+            if (trailing != null) trailing()
+            else if (value.isNotEmpty()) Text(value, fontSize = 15.sp, textAlign = TextAlign.End, color = cs.onSurfaceVariant)
             else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cs.onSurfaceVariant)
             if (!sub.isNullOrBlank()) Text(sub, fontSize = 13.sp, textAlign = TextAlign.End, color = cs.onSurfaceVariant)
         }
@@ -463,85 +464,42 @@ fun WatchToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val store = Store.get(ctx)
     val tones by store.watchTones.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    var sending by remember { mutableStateOf<String?>(null) }
-    val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val name = displayName(ctx, uri)
-            sending = T("Übertrage „%s“ …", name)
-            scope.launch {
-                val ok = SyncManager.sendToneFile(ctx, uri, name)
-                sending = if (ok) null else T("Übertragung fehlgeschlagen – ist die Watch verbunden?")
-                if (ok) {
-                    val fileName = "tone_" + name.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                    onChange(a.copy(watchSameAsPhone = false, watchTone = "custom:$fileName", watchToneTitle = T("Eigene: %s", name)))
-                }
-            }
-        }
-    }
-    val list = tones.tones.ifEmpty { listOf(com.lutor.horologium.shared.ToneInfo("", T("Standard-Weckton"))) }
-    val phoneTones by produceState<List<PhoneTone>?>(null) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadPhoneTones(ctx) }
-    }
-    var showAll by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf<com.lutor.horologium.shared.ToneInfo?>(null) }
+    // Nur übertragene Töne lassen sich auf der Watch löschen (Systemtöne der Watch nicht)
+    val stored = tones.tones.filter { it.uri.startsWith("custom:") }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SubHeader(T("Watch"), onBack)
         Card(pad = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
             Column {
-                SettingRow(T("Klingeln"), trailing = { Switch(a.watchRing, { a.copy(watchRing = it).let(onChange) }) })
+                SettingRow(T("Klingeln"), trailing = { Switch(a.watchRing, { onChange(a.copy(watchRing = it)) }) })
                 SettingRow(T("Ansteigend"), sub = T("Ton und Vibration werden stärker"), trailing = { Switch(a.watchAscending, { onChange(a.copy(watchAscending = it)) }) })
                 Text(T("Vibration"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
                 VibChooser(a.watchVibration) { onChange(a.copy(watchVibration = it)) }
                 Spacer(Modifier.height(12.dp))
             }
         }
-        if (sending != null) Text(sending!!, color = cs.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
-        Card(pad = PaddingValues(10.dp)) {
-            ToneOption(T("Wie am Handy"), T("%s – wird beim Speichern übertragen", a.phoneToneTitle ?: T("Systemton")), a.watchSameAsPhone) {
-                onChange(a.copy(watchSameAsPhone = true))
-            }
-        }
-        SectionLabel(T("Töne des Handys"))
+        Card(pad = PaddingValues(10.dp)) { ToneOption(T("Wie am Handy"), "", true) {} }
+        SectionLabel(T("Töne auf der Watch"))
         Card(pad = PaddingValues(10.dp)) {
             Column {
-                val pl = phoneTones
-                if (pl == null) Text(T("Lade Töne …"), color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp))
-                else (if (showAll) pl else pl.take(6)).forEach { t ->
-                    val sel = !a.watchSameAsPhone && a.watchToneTitle == t.title && a.watchTone?.startsWith("custom:") == true
-                    ToneOption(t.title, T("→ Watch"), sel) {
-                        sending = T("Übertrage „%s“ …", t.title)
-                        scope.launch {
-                            val ok = SyncManager.sendToneFile(ctx, Uri.parse(t.uri), t.title)
-                            sending = if (ok) null else T("Übertragung fehlgeschlagen – ist die Watch verbunden?")
-                            if (ok) {
-                                val fileName = "tone_" + t.title.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                                onChange(a.copy(watchSameAsPhone = false, watchTone = "custom:$fileName", watchToneTitle = t.title))
-                                SyncManager.sendPreview(ctx, "custom:$fileName")
-                            }
-                        }
-                    }
+                if (stored.isEmpty()) Text(T("Noch keine Töne übertragen."), color = cs.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.padding(8.dp))
+                for (t in stored) Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.MusicNote, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Text(t.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { confirm = t }) { Icon(Icons.Outlined.Delete, T("Von der Watch löschen"), tint = cs.error) }
                 }
-                if (pl != null && pl.size > 6 && !showAll) TextButton(onClick = { showAll = true }) { Text(T("Alle anzeigen")) }
-                ToneOption(T("Eigene Audiodatei"), T("Wird auf die Watch übertragen und dort gespeichert"),
-                    !a.watchSameAsPhone && a.watchTone?.startsWith("custom:") == true && phoneTones?.none { it.title == a.watchToneTitle } != false) { file.launch(arrayOf("audio/*")) }
-            }
-        }
-        SectionLabel(T("Töne der Watch"))
-        Card(pad = PaddingValues(10.dp)) {
-            Column {
-                for (t in list) {
-                    val sel = !a.watchSameAsPhone && (a.watchTone ?: "") == t.uri
-                    ToneOption(t.title, if (t.uri.isBlank()) T("Systemton der Watch") else "", sel) {
-                        onChange(a.copy(watchSameAsPhone = false, watchTone = t.uri.ifBlank { null }, watchToneTitle = if (t.uri.isBlank()) null else t.title))
-                        SyncManager.sendPreview(ctx, t.uri.ifBlank { null })
-                    }
-                }
-                if (tones.tones.isEmpty()) Text(T("Weitere Töne erscheinen, sobald Horologium auf der Watch einmal geöffnet wurde."),
-                    color = cs.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(8.dp))
             }
         }
         OutlinedButton(onClick = { SyncManager.sendPreview(ctx, a.watchTone) }, modifier = Modifier.fillMaxWidth().height(52.dp).widthIn(max = 600.dp)) {
             Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(T("Auf der Watch anhören"))
         }
+    }
+    confirm?.let { t ->
+        AlertDialog(onDismissRequest = { confirm = null },
+            title = { Text(T("Ton löschen?")) },
+            text = { Text(T("„%s“ wird von der Watch gelöscht.", t.title)) },
+            confirmButton = { Button(onClick = { SyncManager.sendDeleteTone(ctx, t.uri.removePrefix("custom:")); confirm = null }) { Text(T("Löschen")) } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(T("Abbrechen")) } })
     }
 }

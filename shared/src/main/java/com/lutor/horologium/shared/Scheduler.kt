@@ -23,15 +23,20 @@ object Scheduler {
     const val ACTION_RING_UI = "com.lutor.horologium.action.RING"
     const val ACTION_MAIN = "com.lutor.horologium.action.MAIN"
 
+    /**
+     * Nächster Termin in Ortszeit – Sommer-/Winterzeit wird automatisch berücksichtigt.
+     * Jeder Tag wird neu aus Datum + Uhrzeit berechnet, damit eine in der Umstellungsnacht
+     * verschobene Zeit (z. B. 02:30 → 03:30) nicht auf die folgenden Tage übertragen wird.
+     */
     fun nextTrigger(a: Alarm, now: ZonedDateTime = ZonedDateTime.now()): ZonedDateTime {
-        var t = now.withHour(a.hour).withMinute(a.minute).withSecond(0).withNano(0)
-        if (!t.isAfter(now)) t = t.plusDays(1)
-        if (a.days.isEmpty()) return t
-        repeat(8) {
-            if (t.dayOfWeek.value in a.days) return t
-            t = t.plusDays(1)
+        val time = java.time.LocalTime.of(a.hour, a.minute)
+        var date = now.toLocalDate()
+        repeat(9) {
+            val t = ZonedDateTime.of(date, time, now.zone)
+            if (t.isAfter(now) && (a.days.isEmpty() || t.dayOfWeek.value in a.days)) return t
+            date = date.plusDays(1)
         }
-        return t
+        return ZonedDateTime.of(date, time, now.zone)
     }
 
     fun nextAlarm(list: List<Alarm>): Pair<Alarm, ZonedDateTime>? =

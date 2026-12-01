@@ -201,7 +201,6 @@ fun Home(go: (String) -> Unit) {
         item { NavButton(Icons.Outlined.HourglassEmpty, T("Timer")) { go("timer") } }
         item { NavButton(Icons.Outlined.Timer, T("Stoppuhr")) { go("stopwatch") } }
         item { NavButton(Icons.Outlined.VolumeUp, T("Ton & Vibration")) { go("tone") } }
-        item { NavButton(Icons.Outlined.Bedtime, T("Ins Bett")) { ctx.startActivity(android.content.Intent(ctx, BedtimeActivity::class.java)) } }
     }
 }
 

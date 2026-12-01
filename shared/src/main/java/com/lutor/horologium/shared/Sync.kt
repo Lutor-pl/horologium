@@ -105,6 +105,14 @@ object SyncManager {
         }
     }
 
+    /** Handy → Watch: einen übertragenen Ton auf der Watch löschen. */
+    fun sendDeleteTone(ctx: Context, fileName: String) = scope.launch {
+        runCatching {
+            for (n in Wearable.getNodeClient(ctx).connectedNodes.await())
+                Wearable.getMessageClient(ctx).sendMessage(n.id, Paths.MSG_DELETE_TONE, fileName.toByteArray()).await()
+        }
+    }
+
     /** Watch: verfügbare Wecktöne ans Handy melden. */
     fun publishTones(ctx: Context, tones: ToneList) = scope.launch {
         runCatching {
@@ -200,6 +208,11 @@ class HoroListenerService : WearableListenerService() {
                 }
             }
             Paths.MSG_PREVIEW -> TonePreview.play(this, String(m.data).ifBlank { null }, seconds = 6)
+            Paths.MSG_DELETE_TONE -> {
+                val name = String(m.data)
+                if (name.isNotBlank() && !name.contains('/')) runCatching { File(File(filesDir, "tones"), name).delete() }
+                Tones.publishLocal(this)
+            }
         }
     }
 
@@ -254,7 +267,7 @@ object TonePreview {
         runCatching {
             val vib = if (android.os.Build.VERSION.SDK_INT >= 31) ctx.getSystemService(android.os.VibratorManager::class.java).defaultVibrator
             else @Suppress("DEPRECATION") ctx.getSystemService(android.os.Vibrator::class.java)
-            vib.vibrate(android.os.VibrationEffect.createOneShot(400, 255))
+            alarmVibrate(vib, android.os.VibrationEffect.createOneShot(400, 255))
         }
         return alarmVol > 0
     }
@@ -293,7 +306,7 @@ object Tones {
             }
         }
         File(ctx.filesDir, "tones").listFiles()?.sortedBy { it.name }?.forEach {
-            list += ToneInfo("custom:" + it.name, "Eigene: " + it.name.removePrefix("tone_"))
+            list += ToneInfo("custom:" + it.name, it.name.removePrefix("tone_").replace('_', ' '))
         }
         return ToneList(list)
     }

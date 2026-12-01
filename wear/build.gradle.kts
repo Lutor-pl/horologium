@@ -72,10 +72,5 @@ dependencies {
     implementation("androidx.wear.compose:compose-navigation:1.5.6")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.wear:wear:1.3.0")
-    implementation("androidx.wear.tiles:tiles:1.5.0")
-    implementation("androidx.wear.protolayout:protolayout:1.3.0")
-    implementation("androidx.wear.protolayout:protolayout-expression:1.3.0")
-    implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1")
-    implementation("com.google.guava:guava:33.4.8-android")
     implementation("androidx.concurrent:concurrent-futures-ktx:1.2.0")
 }

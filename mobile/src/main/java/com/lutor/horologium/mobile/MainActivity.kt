@@ -166,8 +166,6 @@ fun SettingsSheet(dynamic: Boolean, setDynamic: (Boolean) -> Unit, onClose: () -
                 SettingRow(T("Wecker im Vollbild anzeigen"), T("Damit der Wecker auch bei gesperrtem Bildschirm erscheint"), onClick = {
                     ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + ctx.packageName)))
                 })
-            SettingRow(T("Zugriff auf „Nicht stören“"), if (SleepManager.hasDndAccess(ctx)) T("Erteilt – „Ins Bett“ schaltet Nicht stören ein") else T("Für „Ins Bett“ nötig – tippen zum Erteilen"),
-                onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) })
             SettingRow(T("Benachrichtigungen"), T("Wecker, Timer und Erinnerungen"), onClick = {
                 ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
             })

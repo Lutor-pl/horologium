@@ -102,6 +102,9 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
     val nightC = if (dark) Color(0x6B000000) else Color(0x2E181C3C)
     val labC = if (dark) Color(0xFFE8EAF2) else Color(0xFF181C25)
     val subC = if (dark) Color(0xFF8BA4EE) else Color(0xFF293D7A)
+    // Heimatstadt gelb, eigener Standort rot
+    val homeC = if (dark) Color(0xFFFFD43B) else Color(0xFFE0A800)
+    val meC = Color(0xFFE53935)
 
     val tStyle = remember(labC) { TextStyle(fontFamily = AppFont, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = labC) }
     val nStyle = remember(subC) { TextStyle(fontFamily = AppFont, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, color = subC) }
@@ -143,7 +146,7 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
             if (x < 4 || y < 4 || x > size.width - 4 || y > size.height - 4) continue
             val isHome = c == home
             drawCircle(sea, dot + 1.4f, Offset(x, y))
-            drawCircle(if (isHome) Signal.orange else subC, if (isHome) dot + 1.5f else dot, Offset(x, y))
+            drawCircle(if (isHome) homeC else subC, if (isHome) dot + 1.5f else dot, Offset(x, y))
             if (labels > 70) continue
             val t = measurer.measure(times.getOrPut(c.z) { HM.format(WorldData.localTime(c.z, now)) }, tStyle)
             val n = measurer.measure(c.name, nStyle)
@@ -160,12 +163,12 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
             drawText(t, topLeft = Offset(r.left, r.top))
             drawText(n, topLeft = Offset(r.left, r.top + t.size.height - 2))
         }
-        // Eigener Standort: blauer Punkt mit weißem Rand und Hof
+        // Eigener Standort: roter Punkt mit weißem Rand und Hof
         me?.let { (lon, lat) ->
             val p = Offset(off.x + ((lon + 180) * scale).toFloat(), off.y + ((90 - lat) * scale).toFloat())
-            drawCircle(Color(0xFF4285F4).copy(alpha = 0.22f), 9.dp.toPx(), p)
+            drawCircle(meC.copy(alpha = 0.22f), 9.dp.toPx(), p)
             drawCircle(Color.White, 5.5.dp.toPx(), p)
-            drawCircle(Color(0xFF4285F4), 4.dp.toPx(), p)
+            drawCircle(meC, 4.dp.toPx(), p)
         }
     }
 }

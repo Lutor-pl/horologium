@@ -473,9 +473,8 @@ fun WatchToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
             Column {
                 SettingRow(T("Klingeln"), trailing = { Switch(a.watchRing, { onChange(a.copy(watchRing = it)) }) })
                 SettingRow(T("Ansteigend"), sub = T("Ton und Vibration werden stärker"), trailing = { Switch(a.watchAscending, { onChange(a.copy(watchAscending = it)) }) })
-                Text(T("Vibration"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
-                VibChooser(a.watchVibration) { onChange(a.copy(watchVibration = it)) }
-                Spacer(Modifier.height(12.dp))
+                // Antippen wechselt Sanft → Mittel → Stark
+                SettingRow(T("Vibration"), value = Vib.label(a.watchVibration), onClick = { onChange(a.copy(watchVibration = (a.watchVibration + 1) % 3)) })
             }
         }
         Card(pad = PaddingValues(10.dp)) { ToneOption(T("Wie am Handy"), "", true) {} }

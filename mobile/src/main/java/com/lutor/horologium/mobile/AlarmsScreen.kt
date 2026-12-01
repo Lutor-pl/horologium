@@ -185,14 +185,14 @@ fun AlarmCard(a: Alarm, unsynced: Boolean, onEnabled: (Boolean) -> Unit, onClick
     val muted = if (on) cs.onPrimaryContainer.copy(alpha = 0.8f) else cs.onSurfaceVariant
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(bg).clickable(onClick = onClick)
-            .padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 14.dp),
+            .padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             // Name über der Uhrzeit
-            if (a.name.isNotBlank()) Text(a.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = muted,
+            Text(a.name.ifBlank { T("Wecker") }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = muted,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(a.timeText, fontSize = 44.sp, lineHeight = 50.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, color = fg)
+            Text(a.timeText, fontSize = 48.sp, lineHeight = 54.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, color = fg)
             if (unsynced) WarnChip(T("Noch nicht synchronisiert"))
             else Row(verticalAlignment = Alignment.CenterVertically) {
                 if (a.days.isEmpty()) Text(T("Einmalig"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = muted)

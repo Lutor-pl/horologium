@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 /*
  * Horologium – Wecker für Handy und Watch
  * © 2026 Lutor. Alle Rechte vorbehalten.
@@ -10,6 +11,9 @@ import com.lutor.horologium.shared.clockFormatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -93,6 +97,7 @@ fun TimerScreen() {
     val left = s.left(tick)
     val frac = if (s.totalMs > 0) (left.toFloat() / s.totalMs).coerceIn(0f, 1f) else 0f
     var edit by remember { mutableStateOf(false) }
+    var addPreset by remember { mutableStateOf(false) }
     val ring = cs.primary; val track = cs.surfaceContainerHighest
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
@@ -117,20 +122,58 @@ fun TimerScreen() {
             }
             FilledTonalButton(onClick = { TimerLogic.reset(ctx) }, modifier = Modifier.height(52.dp)) { Text(T("Reset")) }
         }
-        // Schnellwahl: größere Kacheln in zwei Reihen (2 × 2)
+        // Schnellwahl: große Kacheln in zwei Reihen, danach eigene Zeiten und die Plus-Kachel
+        val store = Store.get(ctx)
+        var custom by remember { mutableStateOf((store.getString("timerPresets") ?: "").split(",").mapNotNull { it.toLongOrNull() }) }
+        fun saveCustom(l: List<Long>) { custom = l; store.putString("timerPresets", l.joinToString(",")) }
+        var removePreset by remember { mutableStateOf<Long?>(null) }
+        val presets: List<Pair<Long, Boolean>> = listOf(1L, 5L, 10L, 15L).map { it * 60_000L to false } + custom.map { it to true }
         Column(Modifier.fillMaxWidth().widthIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (row in listOf(listOf(1, 5), listOf(10, 15))) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (m in row) {
-                    val sel = !s.running && s.totalMs == m * 60_000L && !s.paused
-                    Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(22.dp))
-                        .background(if (sel) cs.primaryContainer else cs.surfaceContainer)
-                        .clickable(enabled = !s.running) { TimerLogic.setTotal(ctx, m * 60_000L) },
-                        contentAlignment = Alignment.Center) {
-                        Text(T("%d Min.", m), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
-                            color = if (s.running) cs.onSurfaceVariant.copy(alpha = 0.5f) else if (sel) cs.onPrimaryContainer else cs.onSurface)
+            for (row in (presets.map { it as Pair<Long, Boolean>? } + listOf(null)).chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (p in row) {
+                    if (p == null) {
+                        // Plus-Kachel: eigene Zeit eintragen
+                        Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(22.dp))
+                            .border(2.dp, cs.outlineVariant, RoundedCornerShape(22.dp))
+                            .clickable(enabled = !s.running) { addPreset = true }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Add, T("Eigene Zeit"), Modifier.size(30.dp), tint = cs.primary)
+                        }
+                    } else {
+                        val (ms, isCustom) = p
+                        val sel = !s.running && s.totalMs == ms && !s.paused
+                        Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(22.dp))
+                            .background(if (sel) cs.primaryContainer else cs.surfaceContainer)
+                            .combinedClickable(enabled = !s.running, onLongClick = { if (isCustom) removePreset = ms }) { TimerLogic.setTotal(ctx, ms) },
+                            contentAlignment = Alignment.Center) {
+                            Text(presetText(ms), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                                color = if (s.running) cs.onSurfaceVariant.copy(alpha = 0.5f) else if (sel) cs.onPrimaryContainer else cs.onSurface)
+                        }
                     }
                 }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
+        }
+        if (addPreset) {
+            var mins by remember { mutableStateOf("") }
+            var secs by remember { mutableStateOf("") }
+            AlertDialog(onDismissRequest = { addPreset = false }, title = { Text(T("Eigene Zeit")) },
+                text = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(mins, { mins = it.filter(Char::isDigit).take(3) }, label = { Text(T("Minuten")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                        OutlinedTextField(secs, { secs = it.filter(Char::isDigit).take(2) }, label = { Text(T("Sekunden")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    }
+                },
+                confirmButton = { TextButton(onClick = {
+                    val ms = ((mins.toLongOrNull() ?: 0) * 60 + (secs.toLongOrNull() ?: 0).coerceAtMost(59)) * 1000
+                    if (ms >= 1000) { if (ms !in custom) saveCustom((custom + ms).takeLast(6)); TimerLogic.setTotal(ctx, ms) }
+                    addPreset = false
+                }) { Text(T("Hinzufügen")) } },
+                dismissButton = { TextButton(onClick = { addPreset = false }) { Text(T("Abbrechen")) } })
+        }
+        removePreset?.let { ms ->
+            AlertDialog(onDismissRequest = { removePreset = null }, title = { Text(T("Zeit entfernen?")) }, text = { Text(presetText(ms)) },
+                confirmButton = { TextButton(onClick = { saveCustom(custom - ms); removePreset = null }) { Text(T("Löschen")) } },
+                dismissButton = { TextButton(onClick = { removePreset = null }) { Text(T("Abbrechen")) } })
         }
         Spacer(Modifier.height(60.dp))
     }
@@ -179,7 +222,7 @@ fun StopwatchScreen() {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
             FilledTonalButton(onClick = { if (s.running) StopwatchLogic.lap(ctx) else StopwatchLogic.reset(ctx) }, modifier = Modifier.width(140.dp).height(60.dp)) {
-                Text(if (s.running || el == 0L) T("Runde") else T("Zurücksetzen"), fontSize = 16.sp)
+                Text(if (s.running || el == 0L) T("Runde") else T("Reset"), fontSize = 16.sp)
             }
             Button(onClick = { StopwatchLogic.toggle(ctx) }, modifier = Modifier.width(140.dp).height(60.dp)) {
                 Text(if (s.running) T("Pause") else if (el > 0) T("Weiter") else T("Start"), fontSize = 16.sp)
@@ -230,7 +273,7 @@ fun SleepScreen() {
             Column {
                 SettingRow(T("Erinnerung"), T("%d Min. vorher · auf Handy und Watch", sleep.reminderBefore), divider = sleep.reminder,
                     trailing = { Switch(sleep.reminder, { v -> store.updateSleep { it.copy(reminder = v) } }) })
-                if (sleep.reminder) Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (sleep.reminder) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     for (m in listOf(15, 30, 45)) FilterChip(selected = sleep.reminderBefore == m, onClick = { store.updateSleep { it.copy(reminderBefore = m) } }, label = { Text(T("%d Min.", m)) })
                 }
             }
@@ -251,5 +294,11 @@ fun Bar(frac: Float) {
 }
 
 fun goalText(min: Int) = durText(min.toLong())
+
+/** „5 Min.“ oder „1:30 Min.“ für die Timer-Kacheln. */
+fun presetText(ms: Long): String {
+    val sec = ms / 1000; val m = sec / 60; val r = sec % 60
+    return if (r == 0L) T("%d Min.", m.toInt()) else T("%s Min.", "$m:%02d".format(r))
+}
 fun fmtDuration(d: Duration): String = durText(d.toMinutes().coerceAtLeast(0))
 

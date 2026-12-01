@@ -6,6 +6,8 @@ Entwickelt von **Lutor** · © 2026 Lutor
 
 ![Übersicht](docs/uebersicht-bereiche.png)
 
+📖 **[Ausführliche Anleitung mit Bildern, Installation und allen ADB-Befehlen](docs/Anleitung.md)**
+
 ## Funktionen
 
 **Wecker**
@@ -42,6 +44,8 @@ Entwickelt von **Lutor** · © 2026 Lutor
 - **Sprachbefehle**: Gemini/Assistant kann Wecker stellen und Timer starten (Android-Standardbefehle `SET_ALARM`, `SET_TIMER`)
 
 ## Installation
+
+> Schritt für Schritt mit Erklärung jedes Befehls: **[docs/Anleitung.md](docs/Anleitung.md)**. Auf der Uhr sind bei selbst installierter App drei Freigaben per ADB nötig (Abschnitt 6–7).
 
 ### Handy
 1. `Horologium-Handy.apk` aufs Handy laden und öffnen.

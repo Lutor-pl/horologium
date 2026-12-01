@@ -11,76 +11,96 @@ Entwickelt von **Lutor** · © 2026 Lutor
 ## Funktionen
 
 **Wecker**
-- Wecker mit Name, Wochentagen, Schlummern, Weckton (Systemton, anderer Systemton oder eigene Audiodatei), Lautstärke
+- Wecker mit Name, Wochentagen, Schlummern, Weckton (Ton des Handys oder eigene Audiodatei) und Lautstärke
 - *Ansteigend*: Ton (und auf der Watch auch die Vibration) startet leise und wird stärker
-- Vibration sanft / mittel / stark – auf der Watch standardmäßig **Klingeln + starke Vibration**
-- Eigener Weckton für die Watch: Töne der Uhr auswählen, auf der Uhr probehören oder eigene Datei vom Handy übertragen
-- Aufklappbare Wecker-Kacheln mit **Bearbeiten** und **Löschen**
+- Vibration sanft / mittel / stark – Antippen wechselt die Stärke
+- Die Watch nimmt immer denselben Ton wie das Handy; er wird beim Speichern übertragen. Übertragene Töne lassen sich auf der Watch löschen und probehören
+- Wecker-Kacheln als gerundete Gruppe, zur Seite wischen = löschen (mit „Rückgängig“)
+- Bearbeiten in einem Fenster, das von unten hochfährt; Untermenüs (Ton, Lautstärke, Watch) schieben sich von rechts herein
+- Neue Wecker übernehmen Ton, Lautstärke und „Ansteigend“ vom letzten Wecker
+- Sommer-/Winterzeit wird automatisch berücksichtigt
 
 **Synchronisierung Handy ⇄ Watch**
 - Läuft automatisch im Hintergrund (Wear Data Layer) – neuere Änderung gewinnt
 - Wecker auf der Watch stellen → erscheint sofort auf dem Handy und umgekehrt
-- Hinweise nur, wenn etwas schiefgeht: direkt nach dem Speichern, als Kachel „Jetzt synchronisieren?“ oder als Benachrichtigung
+- Die Watch klingelt selbstständig, auch ohne Handy in der Nähe
 - Ausschalten/Schlummern auf einem Gerät stoppt auch das andere
+- Hinweise nur, wenn etwas schiefgeht
 
-**Weltzeit**
-- Weltkarte (⅓ des Bildschirms) zum Verschieben und Zoomen, mit Tag-/Nacht-Grenze und Uhrzeiten der Städte
-- Schalter **OSM**: eingebaute Offline-Karte (Natural Earth) oder OpenStreetMap (OpenFreeMap) – ohne Internet automatisch Offline-Karte
-- Stadt auf der Karte antippen → „+ Zur Liste“; Liste scrollbar, per Griff sortierbar, zur Seite wischen = löschen
-
-**Timer & Stoppuhr** auf Handy und Watch
+**Timer & Stoppuhr** (gleiches Design, unterschiedliche Funktion)
+- Flacher Ring mit dünnem Rand, drei Knöpfe in gleicher Anordnung
+- Timer: Schnellwahl 1 / 5 / 10 / 15 Min. plus eigene Zeiten; läuft synchron auf Handy und Watch
+- Stoppuhr: Runden als Kacheln, schnellste und langsamste Runde markiert
 
 **Schlaf**
-- Schlafziel einstellen → „Heute ins Bett um …“ (aus dem nächsten Wecker berechnet)
-- Erinnerung vor dem Schlafengehen
-- **„Ins Bett“** als Kachel und als Komplikation auf der Watch: merkt die Uhrzeit, schaltet *Nicht stören* auf Watch und Handy ein
-- Morgens nach dem Wecker: „Im Bett verbracht“ im Vergleich zum Schlafziel, *Nicht stören* wieder aus
+- Schlafziel und Erinnerung 15 / 30 / 45 Min. vor der Schlafenszeit (Handy und Watch)
+
+**Weltzeit**
+- Eingebaute Weltkarte (ohne Internet) mit Tag-/Nacht-Grenze und Uhrzeiten der Städte
+- Heimatstadt gelb, eigener Standort als roter Punkt (Standort-Knopf zoomt hin)
+- Städteliste: sortierbar, zur Seite wischen = löschen
 
 **Design**
-- Material 3 Expressive, Schrift Red Hat Display
+- Material 3, Schrift Red Hat Display, gruppierte runde Kacheln
 - Hell & Dunkel am Handy, **Dynamic Color** (Systemfarbe aus Android), sonst Blau
-- Watch immer dunkel, Akzentfarbe vom Zifferblatt
+- Watch: großer „Aus“-Knopf und rotes „Schlummern“, das dem runden Rand folgt
 - Angepasst an das Galaxy Z Fold 8 (Außen- und Innendisplay) und jedes andere Format
-- **Sprachbefehle**: Gemini/Assistant kann Wecker stellen und Timer starten (Android-Standardbefehle `SET_ALARM`, `SET_TIMER`)
+- Sprache folgt dem Gerät (Deutsch, Englisch, Polnisch, Französisch, Spanisch, Italienisch, Türkisch)
+- **Sprachbefehle**: Gemini/Assistant kann Wecker stellen und Timer starten (`SET_ALARM`, `SET_TIMER`)
 
 ## Installation
 
 > Schritt für Schritt mit Erklärung jedes Befehls: **[docs/Anleitung.md](docs/Anleitung.md)**. Auf der Uhr sind bei selbst installierter App drei Freigaben per ADB nötig (Abschnitt 6–7).
 
-### Handy
-1. `Horologium-Handy.apk` aufs Handy laden und öffnen.
-2. „Installation aus unbekannten Quellen“ für die App (z. B. *Eigene Dateien* oder *Chrome*) erlauben.
-3. Horologium öffnen, Benachrichtigungen erlauben. In den Einstellungen (Zahnrad) bei Bedarf *Wecker im Vollbild* und *Nicht stören* freigeben.
+In den Befehlen ersetzt du **`DEINE-IP-ADRESSE`** und **`PORT`** durch die Angaben von der Seite *Debugging über WLAN* des Geräts. Die APKs liegen hier im Ordner `~/Pictures/Plex/Uhr und wecker/Apps` – passe den Pfad an, wenn sie woanders liegen.
+
+### Handy (am USB-Kabel)
+1. Samsung: *Einstellungen → Sicherheit und Datenschutz → Automatische Sperre* ausschalten, dann in den Entwickleroptionen **USB-Debugging** einschalten.
+2. Installieren:
+   ```
+   adb -d install -r ~/Pictures/Plex/Uhr\ und\ wecker/Apps/Horologium-Handy.apk
+   ```
+3. Horologium öffnen und Benachrichtigungen erlauben.
 
 ### Watch (Pixel Watch / Wear OS)
-Wear OS installiert keine APK-Dateien direkt – das geht über `adb`:
-1. Auf der Uhr: *Einstellungen → System → Info → Versionen* → 7× auf **Build-Nummer** tippen (Entwickleroptionen).
+1. Auf der Uhr: *Einstellungen → System → Info → Versionen* → 7× auf **Build-Nummer** tippen.
 2. *Einstellungen → Entwickleroptionen* → **ADB-Debugging** und **Debugging über WLAN** einschalten. Uhr und Computer im selben WLAN.
-3. *Debugging über WLAN* antippen → **Neues Gerät koppeln** → Code und IP:Port erscheinen.
-4. Am Computer (Android Platform-Tools):
+3. Einmalig koppeln (*Debugging über WLAN → Neues Gerät koppeln*), dann verbinden und installieren:
    ```
-   adb pair IP:PORT          # Kopplungscode eingeben
-   adb connect IP:PORT       # IP:Port aus „Debugging über WLAN“
-   adb install Horologium-Watch.apk
+   adb pair DEINE-IP-ADRESSE:KOPPELPORT CODE
+   adb connect DEINE-IP-ADRESSE:PORT
+   adb -s DEINE-IP-ADRESSE:PORT install -r ~/Pictures/Plex/Uhr\ und\ wecker/Apps/Horologium-Watch.apk
    ```
-5. Auf der Uhr Horologium öffnen. Kachel: vom Zifferblatt seitlich wischen → *Kachel hinzufügen* → „Ins Bett“. Komplikation: Zifferblatt lange drücken → *Anpassen* → Feld → „Horologium: Ins Bett“.
+4. Freigaben für den Klingel-Bildschirm (nur bei selbst installierter App, einmalig):
+   ```
+   adb -s DEINE-IP-ADRESSE:PORT shell pm grant com.lutor.horologium android.permission.POST_NOTIFICATIONS
+   adb -s DEINE-IP-ADRESSE:PORT shell appops set com.lutor.horologium USE_FULL_SCREEN_INTENT allow
+   adb -s DEINE-IP-ADRESSE:PORT shell appops set com.lutor.horologium SYSTEM_ALERT_WINDOW allow
+   ```
+
+### Version prüfen
+```
+adb -d shell dumpsys package com.lutor.horologium | grep versionCode
+adb -s DEINE-IP-ADRESSE:PORT shell dumpsys package com.lutor.horologium | grep versionCode
+```
 
 ### Updates
-Neue Versionen einfach über die alte installieren – Wecker und Einstellungen bleiben erhalten (gleicher Paketname `com.lutor.horologium`, gleicher Signierschlüssel, steigende Versionsnummer). Zusätzlich sichert Android die Daten im Google-Backup.
+Neue Versionen mit `install -r` über die alte installieren – Wecker, Einstellungen und Freigaben bleiben erhalten (gleicher Paketname `com.lutor.horologium`, gleicher Signierschlüssel, steigende Versionsnummer).
 
 ### Andere Wecker-Apps
 Damit Sprachbefehle bei Horologium landen, kannst du in Horologium → Einstellungen → *Andere Wecker-Apps* z. B. die Samsung Uhr öffnen und deaktivieren. Lässt sich eine vorinstallierte App nicht deaktivieren:
 ```
-adb shell pm disable-user --user 0 com.sec.android.app.clockpackage
+adb -d shell pm disable-user --user 0 com.sec.android.app.clockpackage
 ```
-(Rückgängig: `adb shell pm enable com.sec.android.app.clockpackage`). Vorher die Wecker übertragen!
+(Rückgängig: `adb -d shell pm enable com.sec.android.app.clockpackage`). Vorher die Wecker übertragen!
 
 ## Bauen
 
 Voraussetzungen: JDK 17+, Android SDK (Plattform 36).
 
 ```
-./gradlew :mobile:assembleRelease :wear:assembleRelease
+./gradlew :mobile:assembleRelease :wear:assembleRelease     # APKs
+./gradlew :mobile:bundleRelease :wear:bundleRelease         # AABs für Google Play
 ```
 
 Signierung: `keystore.properties` im Projektordner (wird **nicht** eingecheckt):
@@ -100,13 +120,12 @@ Danach baut jeder Push beide APKs (*Actions → Artefakte*). Ein Tag wie `v1.0` 
 
 | Modul | Inhalt |
 |---|---|
-| `shared` | Datenmodell, Speicher, Weckerauslösung (Ton, Vibration, ansteigend), Timer/Stoppuhr, Synchronisierung, Schlaf/Nicht stören |
-| `mobile` | Handy-App (Jetpack Compose, Material 3, MapLibre für OSM) – min. Android 8.0 |
-| `wear` | Watch-App (Compose for Wear OS, Kachel, Komplikation) – min. Wear OS 3 |
+| `shared` | Datenmodell, Speicher, Weckerauslösung (Ton, Vibration, ansteigend), Timer/Stoppuhr, Synchronisierung, Schlaf-Erinnerung, Übersetzungen |
+| `mobile` | Handy-App (Jetpack Compose, Material 3, eingebaute Weltkarte) – min. Android 8.0 |
+| `wear` | Watch-App (Compose for Wear OS) – min. Wear OS 3 |
 
 ## Quellen & Lizenzen
-- Kartendaten: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende (über [OpenFreeMap](https://openfreemap.org)), [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei)
-- Schrift: [Red Hat Display](https://github.com/sharanda/manrope) – SIL Open Font License 1.1 (`licenses/Red Hat Display-OFL.txt`)
-- Kartenbibliothek: [MapLibre Native](https://maplibre.org) – BSD-2-Clause
+- Kartendaten: [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei)
+- Schrift: [Red Hat Display](https://github.com/RedHatOfficial/RedHatFont) – SIL Open Font License 1.1 (`licenses/RedHatDisplay-OFL.txt`)
 
 © 2026 Lutor. Alle Rechte vorbehalten.

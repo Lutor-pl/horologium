@@ -22,12 +22,14 @@ Diese Anleitung erklärt die App, die Installation auf Handy und Uhr per ADB und
 
 ## 1. Die App im Überblick
 
+![Übersicht](uebersicht-bereiche.png)
+
 ### Wecker
 
 ![Startseite](bilder/1_Wecker.png)
 
-- **Oben** in Orange: wann der nächste Wecker klingelt („Wecker in 23 Std. 27 Min.“).
-- **Kacheln:** Name, Uhrzeit, aktive Tage und Schalter.
+- **Oben** in Orange: wann der nächste Wecker klingelt („Wecker in 15 Std. 20 Min.“). Sind alle Wecker aus, steht dort „Kein Wecker aktiv“.
+- **Kacheln:** Name über der Uhrzeit, aktive Tage und Schalter. Die Kacheln sind als Gruppe gerundet – die erste oben, die letzte unten stark abgerundet.
 - **Löschen:** Kachel nach links oder rechts wischen. Danach erscheint kurz „Rückgängig“.
 - Gibt es noch keinen Wecker, steht oben die Überschrift „Wecker“:
 
@@ -37,51 +39,75 @@ Diese Anleitung erklärt die App, die Installation auf Handy und Uhr per ADB und
 
 ![Wecker bearbeiten](bilder/2_Wecker_bearbeiten.png)
 
-- Antippen der Uhrzeit oder **„Bearbeiten“** öffnet die Zeitauswahl. Sobald du etwas änderst, wird daraus **„Speichern“**.
-- Die Zeilen im Einzelnen:
+- Antippen einer Wecker-Kachel oder von **+** öffnet ein Fenster, das von unten bis knapp unter „Wecker in …“ hochfährt.
+- **Schließen:** am Strich oben nach unten ziehen, auf die dunkle Fläche tippen oder die Zurück-Geste. Bei ungespeicherten Änderungen fragt die App „Änderungen verwerfen?“.
+- Antippen der Uhrzeit öffnet die Zeitauswahl. **„Speichern“** erscheint erst nach der ersten Änderung (bei einem neuen Wecker sofort).
+- Ein neuer Wecker übernimmt Ton, Lautstärke und „Ansteigend“ vom zuletzt gespeicherten Wecker.
 
-| Zeile | Was sie macht |
+| Kachel | Was sie macht |
 |---|---|
 | Name | z. B. „Arbeit“ |
-| Ton | Klingelton des Handys |
+| Ton | Untermenü: Klingelton des Handys oder eigene Datei |
 | Lautstärke | Untermenü mit Regler |
 | Ansteigend | Startet leise, wird in 30 Sek. laut |
 | Vibration | Antippen wechselt Sanft → Mittel → Stark |
 | Schlummern | Antippen wechselt 5 / 9 / 10 / 15 Min. |
-| Watch | Einstellungen für die Uhr |
+| Watch | Untermenü: Einstellungen für die Uhr |
+
+Untermenüs schieben sich im selben Fenster **von rechts nach links** herein; der Pfeil oder die Zurück-Geste führt zurück.
 
 ### Klingelton
 
 ![Weckton](bilder/3_Weckton_Handy.png)
 
-- Suche, eigene Audiodateien und alle Töne des Handys.
+- Suche, eigene Audiodateien („Hinzufügen“) und alle Töne des Handys.
 - Antippen spielt den Ton kurz vor und wählt ihn aus.
 
 ### Einstellungen für die Uhr
 
 ![Ton auf der Watch](bilder/4_Ton_Watch.png)
 
-- Klingeln an/aus, Ansteigend und Vibration.
+- Klingeln an/aus, Ansteigend und Vibration (Antippen wechselt die Stärke).
 - Die Uhr nimmt **immer denselben Ton wie das Handy**. Er wird beim Speichern automatisch übertragen.
 - Darunter: übertragene Töne auf der Uhr (mit Löschen) und „Auf der Watch anhören“.
 
 ### Klingeln auf der Uhr
 
-![Klingel-Bildschirm](bilder/8_Watch_Klingeln_Bogen.png)
+![Klingel-Bildschirm](bilder/8_Watch_Klingeln.png)
 
-- Beim Klingeln erscheint auf der Uhr dieser Bildschirm: Name, Uhrzeit, großer **„Aus“**-Knopf und kleiner **„Schlummern“**-Knopf.
+- Beim Klingeln erscheint auf der Uhr: Name, Uhrzeit, großer **„Aus“**-Knopf, der sich an den Rand schmiegt, und darunter das rote **„Schlummern“**, das unten dem runden Rand folgt.
 - Die Größen passen sich an jedes Display an.
 - Zusätzlich gibt es eine Benachrichtigung mit beiden Knöpfen.
 - **Wichtig:** Die Uhr klingelt **selbstständig**, auch ohne Handy. Sie hat eine eigene Kopie aller Wecker.
 
-### Weitere Bereiche
+### Timer
 
-![Übersicht](uebersicht-bereiche.png)
+![Timer](bilder/5_Timer.png)
 
-- **Weltzeit:** Karte mit Tag/Nacht-Grenze, Städteliste.
-- **Timer:** Schnellwahl 1 / 5 / 10 / 15 Min. und eigene Zeiten über die Plus-Kachel. Läuft synchron auf Handy und Uhr.
-- **Stoppuhr:** mit Runden.
-- **Schlaf:** Schlafziel und Erinnerung (15 / 30 / 45 Min.).
+- Flacher Ring, der abläuft. Antippen des Rings stellt die Zeit ein.
+- Knöpfe: **+1 Min.**, Start/Pause, **Reset**.
+- **Schnellwahl:** 1 / 5 / 10 / 15 Min. und eigene Zeiten über die Plus-Kachel (lange drücken entfernt eine eigene Zeit).
+- Läuft synchron auf Handy und Uhr – auf einem Gerät gestellt, klingelt auf beiden.
+
+### Stoppuhr
+
+![Stoppuhr](bilder/6_Stoppuhr.png)
+
+- Gleicher Aufbau wie der Timer. Der Ring läuft einmal pro Minute herum, darüber steht die laufende Runde.
+- Knöpfe: **Runde**, Start/Pause, **Reset**.
+- Jede Runde ist eine Kachel, die neueste oben. Schnellste Runde grün, langsamste rot markiert.
+
+### Schlaf
+
+![Schlaf](bilder/7_Schlaf.png)
+
+- **Schlafziel:** wie lange du schlafen willst.
+- **Erinnerung:** 15, 30 oder 45 Min. vor der Schlafenszeit, auf Handy und Uhr.
+
+### Weltzeit
+
+- Eingebaute Weltkarte (ohne Internet) mit Tag/Nacht-Grenze und Uhrzeiten der Städte, darunter die Städteliste.
+- Deine Heimatstadt ist **gelb** markiert. Der Standort-Knopf zoomt zu deinem Standort und zeigt ihn als **roten** Punkt.
 
 ---
 
@@ -117,7 +143,7 @@ adb version
 1. **Entwickleroptionen freischalten:** Einstellungen → System → Info → Versionen → **7× auf „Build-Nummer“** tippen.
 2. **Debugging einschalten:** Einstellungen → Entwickleroptionen → **ADB-Debugging** an und **Debugging über WLAN** an.
 3. **Adressen notieren:** Auf **„Debugging über WLAN“** tippen. Du brauchst zwei Angaben:
-   - die **Adresse dieser Seite**, z. B. `10.0.2.77:34291`. Damit verbindest du dich.
+   - die **Adresse dieser Seite**, also `DEINE-IP-ADRESSE:PORT`. Damit verbindest du dich.
    - unter **„Neues Gerät koppeln“** eine Koppel-Adresse mit **anderem Port** und einen **6-stelligen Code**. Die brauchst du nur beim ersten Mal.
 
 > Der Port ändert sich, wenn „Debugging über WLAN“ neu eingeschaltet wird. Schau ihn also jedes Mal nach.
@@ -129,7 +155,7 @@ adb version
 Am einfachsten geht es mit dem Skript `Installieren.command`. Es installiert Handy und Uhr nacheinander und setzt auf der Uhr automatisch alle nötigen Freigaben (siehe Abschnitt 7).
 
 ```
-~/Downloads/Horologium/Installieren.command
+~/Pictures/Plex/Uhr\ und\ wecker/Skripte/Installieren.command
 ```
 
 Das Skript fragt dich Schritt für Schritt:
@@ -140,40 +166,79 @@ Das Skript fragt dich Schritt für Schritt:
 
 ## 6. Installation von Hand – alle Befehle erklärt
 
-Statt `IP:PORT` setzt du die Adresse von der Seite „Debugging über WLAN“ ein, z. B. `10.0.2.77:34291`.
+Die Befehle kannst du so kopieren. Ersetze nur:
+- **`DEINE-IP-ADRESSE`** durch die IP-Adresse von der Seite „Debugging über WLAN“ (z. B. die der Uhr),
+- **`PORT`** durch die Zahl hinter dem Doppelpunkt auf derselben Seite,
+- **`KOPPELPORT`** und **`CODE`** durch die Angaben unter „Neues Gerät koppeln“.
+
+Die APKs liegen im Ordner `~/Pictures/Plex/Uhr und wecker/Apps`. Das Leerzeichen im Ordnernamen wird im Terminal mit `\ ` geschrieben.
 
 ### Verbinden
 
+```
+adb pair DEINE-IP-ADRESSE:KOPPELPORT CODE
+adb connect DEINE-IP-ADRESSE:PORT
+adb devices
+```
+
 | Befehl | Was er bewirkt | Wann nötig |
 |---|---|---|
-| `adb pair IP:KOPPELPORT CODE` | Koppelt den Rechner mit der Uhr bzw. dem Handy (mit Adresse und Code aus „Neues Gerät koppeln“). | **Nur einmal** pro Rechner und Gerät. |
-| `adb connect IP:PORT` | Baut die Verbindung auf. | **Jedes Mal**, wenn sich der Port geändert hat oder die Verbindung weg ist. |
-| `adb devices` | Zeigt alle verbundenen Geräte. Das Gerät muss mit „device“ erscheinen. | Zur Kontrolle. |
+| `adb pair …` | Koppelt den Rechner mit der Uhr bzw. dem Handy. | **Nur einmal** pro Rechner und Gerät. |
+| `adb connect …` | Baut die Verbindung auf. | **Jedes Mal**, wenn sich der Port geändert hat oder die Verbindung weg ist (Fehler `not found`). |
+| `adb devices` | Zeigt alle verbundenen Geräte. Das Gerät muss mit „device“ erscheinen. Ein Gerät am Kabel erscheint mit einer Kennung statt einer Adresse. | Zur Kontrolle. |
 
 ### Installieren
 
-| Befehl | Was er bewirkt | Wann nötig |
-|---|---|---|
-| `adb -d install -r Horologium-Handy.apk` | Installiert die Handy-App über das **USB-Kabel** (`-d`). `-r` ersetzt die alte Version und **behält alle Wecker und Einstellungen**. | Bei jeder neuen Handy-Version. |
-| `adb -s IP:PORT install -r Horologium-Watch.apk` | Installiert die Uhr-App über WLAN auf genau dem Gerät `IP:PORT` (`-s`). | Bei jeder neuen Uhr-Version. |
+**Handy am Kabel:**
+```
+adb -d install -r ~/Pictures/Plex/Uhr\ und\ wecker/Apps/Horologium-Handy.apk
+```
+
+**Uhr über WLAN:**
+```
+adb -s DEINE-IP-ADRESSE:PORT install -r ~/Pictures/Plex/Uhr\ und\ wecker/Apps/Horologium-Watch.apk
+```
+
+| Teil | Bedeutung |
+|---|---|
+| `-d` | „das Gerät am USB-Kabel“. Nötig, wenn gleichzeitig die Uhr verbunden ist – sonst meldet ADB `more than one device`. |
+| `-s DEINE-IP-ADRESSE:PORT` | genau dieses Gerät (über WLAN). |
+| `install -r` | ersetzt die alte Version und **behält alle Wecker, Einstellungen und Freigaben**. |
 
 ### Freigaben auf der Uhr
 
+```
+adb -s DEINE-IP-ADRESSE:PORT shell pm grant com.lutor.horologium android.permission.POST_NOTIFICATIONS
+adb -s DEINE-IP-ADRESSE:PORT shell appops set com.lutor.horologium USE_FULL_SCREEN_INTENT allow
+adb -s DEINE-IP-ADRESSE:PORT shell appops set com.lutor.horologium SYSTEM_ALERT_WINDOW allow
+```
+
 | Befehl | Was er bewirkt | Nötig? |
 |---|---|---|
-| `adb -s IP:PORT shell pm grant com.lutor.horologium android.permission.POST_NOTIFICATIONS` | Erlaubt der App **Benachrichtigungen**. Ohne sie zeigt die Uhr beim Klingeln weder Karte noch Bildschirm, es läuft nur der Ton. | **Ja**, falls du die Abfrage in der App nicht mit „Zulassen“ bestätigt hast. |
-| `adb -s IP:PORT shell appops set com.lutor.horologium USE_FULL_SCREEN_INTENT allow` | Erlaubt die **Vollbild-Benachrichtigung**. Damit darf der Wecker den Bildschirm übernehmen. Wear OS erteilt das selbst installierten Apps nicht. | **Ja** bei selbst installierter App. Bei Installation über Google Play nicht nötig. |
-| `adb -s IP:PORT shell appops set com.lutor.horologium SYSTEM_ALERT_WINDOW allow` | Erlaubt **„Über anderen Apps anzeigen“**. Damit darf die App ihren Klingel-Bildschirm aus dem Hintergrund öffnen. | **Ja** bei selbst installierter App (auf der Pixel Watch 4 getestet). |
+| `pm grant … POST_NOTIFICATIONS` | Erlaubt der App **Benachrichtigungen**. Ohne sie zeigt die Uhr beim Klingeln weder Karte noch Bildschirm, es läuft nur der Ton. | **Ja**, falls du die Abfrage in der App nicht mit „Zulassen“ bestätigt hast. |
+| `appops set … USE_FULL_SCREEN_INTENT allow` | Erlaubt die **Vollbild-Benachrichtigung**. Damit darf der Wecker den Bildschirm übernehmen. Wear OS erteilt das selbst installierten Apps nicht. | **Ja** bei selbst installierter App. Bei Installation über Google Play nicht nötig. |
+| `appops set … SYSTEM_ALERT_WINDOW allow` | Erlaubt **„Über anderen Apps anzeigen“**. Damit darf die App ihren Klingel-Bildschirm aus dem Hintergrund öffnen. | **Ja** bei selbst installierter App (auf der Pixel Watch 4 getestet). |
 
 Die Freigaben bleiben bei Updates mit `install -r` erhalten. Neu setzen musst du sie nur, wenn die App deinstalliert wurde.
 
-### Kontrolle
+### Kontrolle: welche Version ist installiert?
 
-| Befehl | Was er bewirkt |
-|---|---|
-| `adb -d shell dumpsys package com.lutor.horologium \| grep versionCode` | Zeigt die installierte Version auf dem Handy. |
-| `adb -s IP:PORT shell dumpsys package com.lutor.horologium \| grep -E "versionCode\|POST_NOTIFICATIONS"` | Zeigt Version und Benachrichtigungs-Erlaubnis auf der Uhr. |
-| `adb -s IP:PORT shell appops get com.lutor.horologium` | Zeigt alle Freigaben der App auf der Uhr. |
+**Handy:**
+```
+adb -d shell dumpsys package com.lutor.horologium | grep versionCode
+```
+
+**Uhr:**
+```
+adb -s DEINE-IP-ADRESSE:PORT shell dumpsys package com.lutor.horologium | grep versionCode
+```
+
+**Alle Freigaben auf der Uhr anzeigen:**
+```
+adb -s DEINE-IP-ADRESSE:PORT shell appops get com.lutor.horologium
+```
+
+Die Ausgabe sieht so aus: `versionCode=4818220 minSdk=26 targetSdk=36`. Wichtig ist nur die Zahl nach `versionCode` – je höher, desto neuer.
 
 ---
 
@@ -203,19 +268,20 @@ Die vorinstallierte **Google-Uhr** hat Systemrechte und braucht das alles nicht.
 |---|---|
 | USB-Debugging ist grau (Samsung) | Automatische Sperre ausschalten (Abschnitt 3). |
 | `no devices` / `unauthorized` | Kabel neu einstecken und auf dem Handy **„Zulassen“** tippen. |
-| `device offline` / `not found` (Uhr) | Uhr-Display antippen, Port unter „Debugging über WLAN“ neu nachschauen und `adb connect IP:PORT` ausführen. |
+| `device offline` / `not found` (Uhr) | Uhr-Display antippen, Port unter „Debugging über WLAN“ nachschauen und `adb connect DEINE-IP-ADRESSE:PORT` ausführen. |
+| `more than one device/emulator` | Handy und Uhr sind gleichzeitig verbunden. Beim Handy `-d` (Kabel), bei der Uhr `-s DEINE-IP-ADRESSE:PORT` angeben. |
 | Uhr klingelt, aber kein Klingel-Bildschirm | Freigaben aus Abschnitt 6 setzen. |
 | Nach dem Update ändert sich nichts | Version prüfen (Abschnitt 6, „Kontrolle“). Läuft noch die alte Version, die Installation wiederholen. |
 
 **Protokoll der Uhr abholen** (direkt beim Klingeln ausführen):
 ```
-adb -s IP:PORT logcat -d -v time > ~/Downloads/Horologium/watch-log.txt
+adb -s DEINE-IP-ADRESSE:PORT logcat -d -v time > ~/Pictures/Plex/Uhr\ und\ wecker/Diagnose/watch-log.txt
 ```
 `logcat -d` holt die letzten Minuten aus dem Speicher der Uhr. Das funktioniert auch, wenn die WLAN-Verbindung zwischendurch abgerissen ist.
 
 **Welcher Bildschirm ist gerade vorne?**
 ```
-adb -s IP:PORT shell dumpsys activity activities | grep -i topResumed
+adb -s DEINE-IP-ADRESSE:PORT shell dumpsys activity activities | grep -i topResumed
 ```
 Steht dort `WearRingActivity`, ist der Klingel-Bildschirm von Horologium aktiv.
 
@@ -223,6 +289,6 @@ Steht dort `WearRingActivity`, ist der Klingel-Bildschirm von Horologium aktiv.
 
 ## 9. Updates
 
-- Neue Version installieren: dieselben `install -r`-Befehle wie oben. Wecker, Einstellungen und Freigaben bleiben erhalten.
+- Neue Version installieren: dieselben `install -r`-Befehle wie oben (Abschnitt 6). Wecker, Einstellungen und Freigaben bleiben erhalten.
 - Alle Versionen sind mit demselben Schlüssel signiert (CN=Horologium, O=Lutor, C=DE). Nur deshalb sind Updates ohne Datenverlust möglich.
 - **Wechsel auf die Play-Version:** Google signiert mit einem eigenen Schlüssel. Deshalb die selbst installierte App vorher **einmal deinstallieren**.

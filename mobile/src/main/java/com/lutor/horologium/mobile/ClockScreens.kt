@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,6 +80,59 @@ import com.lutor.horologium.shared.TimerLogic
 import com.lutor.horologium.shared.fmtTimer
 import kotlinx.coroutines.delay
 
+// ------------------------------------------------------------------ Gemeinsame Bausteine
+
+/** Breite für Ring, Knöpfe und Kacheln – Timer und Stoppuhr sind gleich breit aufgebaut. */
+private val ClockMaxWidth = 460.dp
+
+/**
+ * Langgezogener Ring wie die Knöpfe (gerade Seiten, runde Enden). Der Fortschritt beginnt oben in der Mitte
+ * und läuft im Uhrzeigersinn.
+ */
+@Composable
+fun StadiumRing(frac: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val ring = cs.primary; val track = cs.surfaceContainerHighest
+    Box(modifier.fillMaxWidth().widthIn(max = ClockMaxWidth).aspectRatio(1.62f), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val sw = 16.dp.toPx(); val h = size.height - sw; val r = h / 2
+            val l = sw / 2; val t = sw / 2; val rr = size.width - sw / 2; val bb = size.height - sw / 2
+            val x0 = l + r; val x1 = rr - r; val mid = size.width / 2
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(mid, t); lineTo(x1, t)
+                arcTo(androidx.compose.ui.geometry.Rect(x1 - r, t, x1 + r, bb), -90f, 180f, false)
+                lineTo(x0, bb)
+                arcTo(androidx.compose.ui.geometry.Rect(x0 - r, t, x0 + r, bb), 90f, 180f, false)
+                lineTo(mid, t)
+            }
+            val st = Stroke(sw, cap = StrokeCap.Round)
+            drawPath(path, track, style = st)
+            if (frac > 0f) {
+                val pm = androidx.compose.ui.graphics.PathMeasure().apply { setPath(path, false) }
+                val seg = androidx.compose.ui.graphics.Path()
+                pm.getSegment(0f, pm.length * frac.coerceIn(0f, 1f), seg, true)
+                drawPath(seg, ring, style = st)
+            }
+        }
+        content()
+    }
+}
+
+/** Drei Knöpfe: links und rechts klein, in der Mitte groß (Start/Pause). */
+@Composable
+private fun ClockButtons(left: String, leftEnabled: Boolean, onLeft: () -> Unit, running: Boolean, onMain: () -> Unit, right: String, rightEnabled: Boolean, onRight: () -> Unit) {
+    Row(Modifier.fillMaxWidth().widthIn(max = ClockMaxWidth), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalButton(onClick = onLeft, enabled = leftEnabled, modifier = Modifier.weight(1f).height(56.dp)) { Text(left, fontWeight = FontWeight.Bold, maxLines = 1) }
+        Button(onClick = onMain, modifier = Modifier.weight(1.25f).height(68.dp), shape = RoundedCornerShape(34.dp)) {
+            Icon(if (running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (running) T("Pause") else T("Start"), Modifier.size(32.dp))
+        }
+        FilledTonalButton(onClick = onRight, enabled = rightEnabled, modifier = Modifier.weight(1f).height(56.dp)) { Text(right, fontWeight = FontWeight.Bold, maxLines = 1) }
+    }
+}
+
+@Composable
+private fun BlueLabel(t: String) = Text(t, color = cs.primary, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+    modifier = Modifier.fillMaxWidth().widthIn(max = ClockMaxWidth).padding(start = 14.dp))
+
 // ------------------------------------------------------------------ Timer
 
 @Composable
@@ -91,50 +145,41 @@ fun TimerScreen() {
     val frac = if (s.totalMs > 0) (left.toFloat() / s.totalMs).coerceIn(0f, 1f) else 0f
     var edit by remember { mutableStateOf(false) }
     var addPreset by remember { mutableStateOf(false) }
-    val ring = cs.primary; val track = cs.surfaceContainerHighest
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        ScreenTitle(T("Timer"), Modifier.fillMaxWidth())
-        Box(Modifier.size(260.dp).clip(RoundedCornerShape(130.dp)).clickable(enabled = !s.running, role = Role.Button) { edit = true }, contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize().padding(8.dp)) {
-                val st = Stroke(16.dp.toPx(), cap = StrokeCap.Round)
-                drawArc(track, 0f, 360f, false, style = st)
-                drawArc(ring, -90f, 360f * frac, false, style = st)
-            }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        ScreenTitle(T("Timer"), Modifier.fillMaxWidth().padding(start = 8.dp))
+        StadiumRing(frac, Modifier.clip(RoundedCornerShape(50)).clickable(enabled = !s.running, role = Role.Button) { edit = true }) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(s.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
-                Text(fmtTimer(left), fontSize = 52.sp, fontWeight = FontWeight.ExtraBold)
+                if (s.label.isNotBlank()) Text(s.label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
+                Text(fmtTimer(left), fontSize = 60.sp, fontWeight = FontWeight.ExtraBold)
                 Text(T("von %s", fmtTimer(s.totalMs)), fontSize = 13.sp, color = cs.onSurfaceVariant)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(onClick = { TimerLogic.addMinute(ctx) }, modifier = Modifier.height(52.dp)) { Text(T("+1 Min.")) }
-            Button(onClick = { if (s.running) TimerLogic.pause(ctx) else TimerLogic.start(ctx) }, modifier = Modifier.width(120.dp).height(64.dp), shape = RoundedCornerShape(32.dp)) {
-                Icon(if (s.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (s.running) T("Pause") else T("Start"), Modifier.size(28.dp))
-            }
-            FilledTonalButton(onClick = { TimerLogic.reset(ctx) }, modifier = Modifier.height(52.dp)) { Text(T("Reset")) }
-        }
-        // Schnellwahl: große Kacheln in zwei Reihen, danach eigene Zeiten und die Plus-Kachel
+        ClockButtons(T("+1 Min."), true, { TimerLogic.addMinute(ctx) }, s.running, { if (s.running) TimerLogic.pause(ctx) else TimerLogic.start(ctx) },
+            T("Reset"), true, { TimerLogic.reset(ctx) })
+        // Schnellwahl: Kacheln in zwei Spalten, gruppiert gerundet; eigene Zeiten und die Plus-Kachel am Ende
         val store = Store.get(ctx)
         var custom by remember { mutableStateOf((store.getString("timerPresets") ?: "").split(",").mapNotNull { it.toLongOrNull() }) }
         fun saveCustom(l: List<Long>) { custom = l; store.putString("timerPresets", l.joinToString(",")) }
         var removePreset by remember { mutableStateOf<Long?>(null) }
         val presets: List<Pair<Long, Boolean>> = listOf(1L, 5L, 10L, 15L).map { it * 60_000L to false } + custom.map { it to true }
-        Column(Modifier.fillMaxWidth().widthIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (row in (presets.map { it as Pair<Long, Boolean>? } + listOf(null)).chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        BlueLabel(T("Schnellwahl"))
+        val rows = (presets.map { it as Pair<Long, Boolean>? } + listOf(null)).chunked(2)
+        Column(Modifier.fillMaxWidth().widthIn(max = ClockMaxWidth).padding(top = 0.dp), verticalArrangement = Arrangement.spacedBy(TileGap)) {
+            rows.forEachIndexed { ri, row -> Row(horizontalArrangement = Arrangement.spacedBy(TileGap)) {
+                val shape = groupShape(ri, rows.size)
                 for (p in row) {
                     if (p == null) {
                         // Plus-Kachel: eigene Zeit eintragen
-                        Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(22.dp))
-                            .border(2.dp, cs.outlineVariant, RoundedCornerShape(22.dp))
+                        Box(Modifier.weight(1f).height(76.dp).clip(shape).border(2.dp, cs.outlineVariant, shape)
                             .clickable(enabled = !s.running) { addPreset = true }, contentAlignment = Alignment.Center) {
                             Icon(Icons.Filled.Add, T("Eigene Zeit"), Modifier.size(30.dp), tint = cs.primary)
                         }
                     } else {
                         val (ms, isCustom) = p
                         val sel = !s.running && s.totalMs == ms && !s.paused
-                        Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(22.dp))
+                        Box(Modifier.weight(1f).height(76.dp).clip(shape)
                             .background(if (sel) cs.primaryContainer else cs.surfaceContainer)
                             .combinedClickable(enabled = !s.running, onLongClick = { if (isCustom) removePreset = ms }) { TimerLogic.setTotal(ctx, ms) },
                             contentAlignment = Alignment.Center) {
@@ -144,7 +189,7 @@ fun TimerScreen() {
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
+            } }
         }
         if (addPreset) TimeEntryDialog(title = T("Eigene Zeit"), initialMs = 0L, confirm = T("Hinzufügen"), onDismiss = { addPreset = false }) { ms ->
             if (ms !in custom) saveCustom((custom + ms).takeLast(6)); TimerLogic.setTotal(ctx, ms); addPreset = false
@@ -172,35 +217,48 @@ fun StopwatchScreen() {
     LaunchedEffect(s.running) { while (s.running) { tick = android.os.SystemClock.elapsedRealtime(); delay(31) } }
     val el = s.elapsed(if (s.running) tick else android.os.SystemClock.elapsedRealtime())
     val txt = StopwatchLogic.fmt(el)
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ScreenTitle(T("Stoppuhr"))
-        Column(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(buildAnnotatedString {
-                append(txt.substringBeforeLast(","))
-                withStyle(SpanStyle(fontSize = 40.sp)) { append("," + txt.substringAfterLast(",")) }
-            }, fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, color = cs.primary)
-            Text(if (txt.count { it == ':' } > 1) T("Stunden · Minuten · Sekunden") else T("Minuten · Sekunden"), fontSize = 13.sp, color = cs.onSurfaceVariant)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-            FilledTonalButton(onClick = { if (s.running) StopwatchLogic.lap(ctx) else StopwatchLogic.reset(ctx) }, modifier = Modifier.width(140.dp).height(60.dp)) {
-                Text(if (s.running || el == 0L) T("Runde") else T("Reset"), fontSize = 16.sp)
+    val laps = s.laps.mapIndexed { i, t -> t - (if (i == 0) 0 else s.laps[i - 1]) }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        ScreenTitle(T("Stoppuhr"), Modifier.fillMaxWidth().padding(start = 8.dp))
+        // Der Ring läuft einmal pro Minute herum
+        StadiumRing((el % 60_000L) / 60_000f) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (laps.isNotEmpty()) Text(T("Runde %d", laps.size + 1) + " · " + StopwatchLogic.fmt(el - s.laps.last()),
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
+                Text(buildAnnotatedString {
+                    append(txt.substringBeforeLast(","))
+                    withStyle(SpanStyle(fontSize = 38.sp)) { append("," + txt.substringAfterLast(",")) }
+                }, fontSize = 60.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (txt.count { it == ':' } > 1) T("Stunden · Minuten · Sekunden") else T("Minuten · Sekunden"), fontSize = 13.sp, color = cs.onSurfaceVariant)
             }
-            Button(onClick = { StopwatchLogic.toggle(ctx) }, modifier = Modifier.width(140.dp).height(60.dp)) {
-                Text(if (s.running) T("Pause") else if (el > 0) T("Weiter") else T("Start"), fontSize = 16.sp)
-            }
         }
-        if (s.laps.isNotEmpty()) Card(Modifier.fillMaxWidth(), pad = PaddingValues(horizontal = 18.dp, vertical = 4.dp)) {
-            LazyColumn {
-                val laps = s.laps.mapIndexed { i, t -> t - (if (i == 0) 0 else s.laps[i - 1]) }
-                itemsIndexed(laps.reversed()) { i, d ->
-                    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(T("Runde %d", laps.size - i), color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(StopwatchLogic.fmt(d), fontWeight = FontWeight.Bold)
+        ClockButtons(T("Runde"), s.running, { StopwatchLogic.lap(ctx) }, s.running, { StopwatchLogic.toggle(ctx) },
+            T("Reset"), !s.running && el > 0, { StopwatchLogic.reset(ctx) })
+        if (laps.isNotEmpty()) {
+            BlueLabel(T("Runden"))
+            val fastest = if (laps.size >= 2) laps.indices.minBy { laps[it] } else -1
+            val slowest = if (laps.size >= 2) laps.indices.maxBy { laps[it] } else -1
+            val (okBg, okFg) = okColors(); val (wBg, wFg) = warnColors()
+            // Gleiche Breite wie die Timer-Kacheln, neueste Runde oben
+            Column(Modifier.fillMaxWidth().widthIn(max = ClockMaxWidth), verticalArrangement = Arrangement.spacedBy(TileGap)) {
+                val order = laps.indices.reversed().toList()
+                order.forEachIndexed { pos, i ->
+                    Row(Modifier.tile(groupShape(pos, order.size), cs.surfaceContainer).height(62.dp).padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(T("Runde %d", i + 1), color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        if (i == fastest || i == slowest) {
+                            val fast = i == fastest
+                            Text(if (fast) T("Schnellste") else T("Langsamste"), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                color = if (fast) okFg else wFg,
+                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (fast) okBg else wBg).padding(horizontal = 8.dp, vertical = 3.dp))
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Text(StopwatchLogic.fmt(laps[i]), fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     }
-                    if (i < laps.lastIndex) HorizontalDivider(color = cs.outlineVariant)
                 }
             }
         }
+        Spacer(Modifier.height(60.dp))
     }
 }
 
@@ -211,32 +269,23 @@ fun SleepScreen() {
     val ctx = LocalContext.current
     val store = Store.get(ctx)
     val sleep by store.sleep.collectAsStateWithLifecycle()
-    val alarms by store.alarmsAll.collectAsStateWithLifecycle()
-    val now = rememberNow()
-    val bed = remember(sleep, alarms, now) { SleepManager.bedtimeFor(ctx) }
-    val hm = clockFormatter()
-    val dark = isDark()
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ScreenTitle(T("Schlaf"))
-        Card(Modifier.fillMaxWidth(), pad = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(T("Schlafziel"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(T("Wie lange du schlafen willst"), fontSize = 13.sp, color = cs.onSurfaceVariant)
-                }
-                Stepper("−", T("Schlafziel verkürzen")) { store.updateSleep { it.copy(goalMinutes = (it.goalMinutes - 15).coerceAtLeast(240)) } }
-                Text(goalText(sleep.goalMinutes), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(84.dp))
-                Stepper("+", T("Schlafziel verlängern")) { store.updateSleep { it.copy(goalMinutes = (it.goalMinutes + 15).coerceAtMost(720)) } }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(TileGap)) {
+        ScreenTitle(T("Schlaf"), Modifier.padding(start = 8.dp, bottom = 12.dp))
+        Row(Modifier.tile(groupShape(0, 2), cs.surfaceContainer).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(T("Schlafziel"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(T("Wie lange du schlafen willst"), fontSize = 13.sp, color = cs.onSurfaceVariant)
             }
+            Stepper("−", T("Schlafziel verkürzen")) { store.updateSleep { it.copy(goalMinutes = (it.goalMinutes - 15).coerceAtLeast(240)) } }
+            Text(goalText(sleep.goalMinutes), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(84.dp))
+            Stepper("+", T("Schlafziel verlängern")) { store.updateSleep { it.copy(goalMinutes = (it.goalMinutes + 15).coerceAtMost(720)) } }
         }
-        Card(Modifier.fillMaxWidth(), pad = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-            Column {
-                SettingRow(T("Erinnerung"), T("%d Min. vorher · auf Handy und Watch", sleep.reminderBefore), divider = sleep.reminder,
-                    trailing = { Switch(sleep.reminder, { v -> store.updateSleep { it.copy(reminder = v) } }) })
-                if (sleep.reminder) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    for (m in listOf(15, 30, 45)) FilterChip(selected = sleep.reminderBefore == m, onClick = { store.updateSleep { it.copy(reminderBefore = m) } }, label = { Text(T("%d Min.", m)) })
-                }
+        Column(Modifier.tile(groupShape(1, 2), cs.surfaceContainer).padding(horizontal = 18.dp, vertical = 4.dp)) {
+            SettingRow(T("Erinnerung"), T("%d Min. vorher · auf Handy und Watch", sleep.reminderBefore), divider = false,
+                trailing = { Switch(sleep.reminder, { v -> store.updateSleep { it.copy(reminder = v) } }) })
+            if (sleep.reminder) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                for (m in listOf(15, 30, 45)) FilterChip(selected = sleep.reminderBefore == m, onClick = { store.updateSleep { it.copy(reminderBefore = m) } }, label = { Text(T("%d Min.", m)) })
             }
         }
         Spacer(Modifier.height(80.dp))

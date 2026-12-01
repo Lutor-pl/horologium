@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.sp
 val cs @Composable get() = MaterialTheme.colorScheme
 
 @Composable
-fun Card(modifier: Modifier = Modifier, color: Color = cs.surfaceContainer, radius: Int = 20, pad: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 14.dp), content: @Composable () -> Unit) {
+fun Card(modifier: Modifier = Modifier, color: Color = cs.surfaceContainer, radius: Int = 28, pad: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 14.dp), content: @Composable () -> Unit) {
     Box(modifier.clip(RoundedCornerShape(radius.dp)).background(color).padding(pad)) { content() }
 }
 
@@ -55,12 +55,15 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) =
 
 /** Einstellungszeile: Titel, optional Untertitel, rechts Wert oder Element. */
 @Composable
-fun SettingRow(title: String, sub: String? = null, value: String? = null, divider: Boolean = true, onClick: (() -> Unit)? = null, trailing: (@Composable RowScope.() -> Unit)? = null) {
+fun SettingRow(title: String, sub: String? = null, value: String? = null, divider: Boolean = true, onClick: (() -> Unit)? = null,
+               shape: androidx.compose.ui.graphics.Shape? = null, trailing: (@Composable RowScope.() -> Unit)? = null) {
     Column {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            Modifier.fillMaxWidth()
+                .then(if (shape != null) Modifier.tile(shape, tileColor) else Modifier)
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-                .padding(vertical = 6.dp),
+                .heightIn(min = if (shape != null) 58.dp else 52.dp)
+                .padding(horizontal = if (shape != null) 20.dp else 0.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -71,7 +74,7 @@ fun SettingRow(title: String, sub: String? = null, value: String? = null, divide
             if (trailing != null) trailing()
             else if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cs.onSurfaceVariant)
         }
-        if (divider) HorizontalDivider(color = cs.outlineVariant)
+        if (divider && shape == null) HorizontalDivider(color = cs.outlineVariant)
     }
 }
 
@@ -144,3 +147,21 @@ fun CenteredLetter(t: String, color: Color, sizeSp: Float) {
 fun DayDot(letter: String, size: Int, bg: Color, fg: Color) {
     Box(Modifier.size(size.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) { CenteredLetter(letter, fg, size * 0.5f) }
 }
+
+/**
+ * Gruppierte Kacheln (wie Android-Benachrichtigungen): die erste Kachel ist oben stark gerundet,
+ * die letzte unten, dazwischen kleinere Rundung. Zwischen den Kacheln 4 dp Abstand.
+ */
+fun groupShape(i: Int, n: Int, outer: Int = 28, inner: Int = 14): androidx.compose.ui.graphics.Shape {
+    val top = if (i == 0) outer else inner
+    val bottom = if (i == n - 1) outer else inner
+    return RoundedCornerShape(top.dp, top.dp, bottom.dp, bottom.dp)
+}
+
+/** Abstand zwischen gruppierten Kacheln. */
+val TileGap = 4.dp
+
+/** Hintergrund einer Kachel innerhalb eines Fensters (etwas heller als das Fenster). */
+val tileColor @Composable get() = cs.surfaceContainerHighest
+
+fun Modifier.tile(shape: androidx.compose.ui.graphics.Shape, color: Color) = this.fillMaxWidth().clip(shape).background(color)

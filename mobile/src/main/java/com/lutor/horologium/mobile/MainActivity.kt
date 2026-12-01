@@ -117,12 +117,10 @@ fun HoroRoot(open: String?, dynamic: Boolean, setDynamic: (Boolean) -> Unit) {
     }
 
     val r = route
-    if (r is Route.Edit) {
-        BackHandler { route = null }
-        EditorScreen(r.id, onClose = { route = null })
-        return
-    }
-
+    // Unterkante der Zeile „Wecker in …“ – bis dahin fährt das Bearbeiten-Fenster hoch
+    var headerBottom by remember { mutableStateOf(0f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             for (t in Tab.entries) item(
@@ -143,12 +141,18 @@ fun HoroRoot(open: String?, dynamic: Boolean, setDynamic: (Boolean) -> Unit) {
         },
     ) {
         when (tab) {
-            Tab.WECKER -> AlarmsScreen(onEdit = { route = Route.Edit(it) }, onSettings = { settings = true })
+            Tab.WECKER -> AlarmsScreen(onEdit = { route = Route.Edit(it) }, onSettings = { settings = true }, onHeaderBottom = { headerBottom = it })
             Tab.WELTZEIT -> WorldScreen()
             Tab.TIMER -> TimerScreen()
             Tab.STOPPUHR -> StopwatchScreen()
             Tab.SCHLAF -> SleepScreen()
         }
+    }
+    if (r is Route.Edit) {
+        val top = if (headerBottom > 0f) with(density) { headerBottom.toDp() } + 6.dp else 110.dp
+        // key: ein anderer Wecker startet ein frisches Fenster
+        androidx.compose.runtime.key(r.id) { EditorSheet(r.id, top, onClose = { route = null }) }
+    }
     }
     if (settings) SettingsSheet(dynamic, setDynamic) { settings = false }
 }
@@ -180,23 +184,28 @@ fun SettingsSheet(dynamic: Boolean, setDynamic: (Boolean) -> Unit, onClose: () -
     // und bleibt höchstens 80 % hoch – die Anzeige „Wecker in …“ oben bleibt sichtbar.
     val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.8f).dp
     ModalBottomSheet(onDismissRequest = onClose, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().heightIn(max = maxH).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(T("Einstellungen"), style = MaterialTheme.typography.titleLarge)
-            SettingRow(T("Systemfarbe verwenden"), if (Build.VERSION.SDK_INT >= 31) T("Farben aus Android übernehmen (sonst Blau)") else T("Ab Android 12 verfügbar – es gilt Blau"),
-                trailing = { Switch(checked = dynamic && Build.VERSION.SDK_INT >= 31, onCheckedChange = setDynamic, enabled = Build.VERSION.SDK_INT >= 31) })
-            if (!Scheduler.canExact(ctx)) SettingRow(T("Genaue Wecker erlauben"), T("Nötig, damit Wecker pünktlich klingeln"), onClick = {
+        Column(Modifier.fillMaxWidth().heightIn(max = maxH).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(TileGap)) {
+            Text(T("Einstellungen"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp))
+            // Gruppierte Kacheln wie im Editor
+            val rows = mutableListOf<@Composable (androidx.compose.ui.graphics.Shape) -> Unit>()
+            rows += { sh -> SettingRow(T("Systemfarbe verwenden"), if (Build.VERSION.SDK_INT >= 31) T("Farben aus Android übernehmen (sonst Blau)") else T("Ab Android 12 verfügbar – es gilt Blau"),
+                shape = sh, trailing = { Switch(checked = dynamic && Build.VERSION.SDK_INT >= 31, onCheckedChange = setDynamic, enabled = Build.VERSION.SDK_INT >= 31) }) }
+            if (!Scheduler.canExact(ctx)) rows += { sh -> SettingRow(T("Genaue Wecker erlauben"), T("Nötig, damit Wecker pünktlich klingeln"), shape = sh, onClick = {
                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName)))
-            })
+            }) }
             if (Build.VERSION.SDK_INT >= 34 && !ctx.getSystemService(NotificationManager::class.java).canUseFullScreenIntent())
-                SettingRow(T("Wecker im Vollbild anzeigen"), T("Damit der Wecker auch bei gesperrtem Bildschirm erscheint"), onClick = {
+                rows += { sh -> SettingRow(T("Wecker im Vollbild anzeigen"), T("Damit der Wecker auch bei gesperrtem Bildschirm erscheint"), shape = sh, onClick = {
                     ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + ctx.packageName)))
-                })
-            SettingRow(T("Benachrichtigungen"), T("Wecker, Timer und Erinnerungen"), onClick = {
+                }) }
+            rows += { sh -> SettingRow(T("Benachrichtigungen"), T("Wecker, Timer und Erinnerungen"), shape = sh, onClick = {
                 ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
-            })
+            }) }
+            Spacer(Modifier.height(8.dp))
+            rows.forEachIndexed { i, row -> row(groupShape(i, rows.size)) }
             OtherClockApps()
             // „Über Horologium“ als Knopf – die Angaben stehen in einem eigenen Fenster
-            SettingRow(T("Über Horologium"), onClick = { about = true }, divider = false)
+            Spacer(Modifier.height(10.dp))
+            SettingRow(T("Über Horologium"), onClick = { about = true }, shape = groupShape(0, 1))
             Spacer(Modifier.height(28.dp))
         }
     }
@@ -214,10 +223,12 @@ fun OtherClockApps() {
             .map { pkg -> pkg to runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg) }
     }
     if (apps.isEmpty()) return
-    SectionLabel(T("Andere Wecker-Apps"))
+    Spacer(Modifier.height(10.dp))
+    Text(T("Andere Wecker-Apps"), color = MaterialTheme.colorScheme.primary, fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp),
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
     Text(T("Damit Sprachbefehle wie „Stell einen Wecker“ bei Horologium landen, kannst du andere Uhr-Apps deaktivieren. Übertrage vorher deine Wecker!"),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    for ((pkg, label) in apps) SettingRow(label, T("Tippen → „Deaktivieren“"), onClick = {
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 14.dp, end = 8.dp, bottom = 6.dp))
+    apps.forEachIndexed { i, (pkg, label) -> SettingRow(label, T("Tippen → „Deaktivieren“"), shape = groupShape(i, apps.size), onClick = {
         ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
-    })
+    }) }
 }

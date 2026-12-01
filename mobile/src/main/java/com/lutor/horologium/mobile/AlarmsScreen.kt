@@ -27,7 +27,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -78,7 +80,7 @@ fun rememberNow(periodMs: Long = 15_000L): ZonedDateTime {
 }
 
 @Composable
-fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
+fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit, onHeaderBottom: (Float) -> Unit = {}) {
     val ctx = LocalContext.current
     val store = Store.get(ctx)
     val all by store.alarmsAll.collectAsStateWithLifecycle()
@@ -94,7 +96,8 @@ fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
         val wide = maxWidth > 640.dp
         Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 20.dp else 8.dp, vertical = 8.dp)) {
             // Kopfzeile: Überschrift „Wecker“ nur, wenn es noch gar keine Wecker gibt.
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp)
+                .onGloballyPositioned { onHeaderBottom(it.boundsInRoot().bottom) }, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
                     when {
                         alarms.isEmpty() -> ScreenTitle(T("Wecker"))
@@ -116,16 +119,18 @@ fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
                     Text(T("Noch keine Wecker. Tippe auf +, um einen hinzuzufügen."), color = cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             } else {
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 96.dp)) {
-                    items(alarms, key = { it.id }) { a ->
-                        SwipeAlarm(a, onDelete = {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TileGap), contentPadding = PaddingValues(bottom = 96.dp)) {
+                    itemsIndexed(alarms, key = { _, it -> it.id }) { i, a ->
+                        // Gruppiert wie die Kacheln im Editor: erste oben, letzte unten stark gerundet
+                        val shape = groupShape(i, alarms.size, outer = 44, inner = 18)
+                        SwipeAlarm(a, shape, onDelete = {
                             store.delete(a.id)
                             scope.launch {
                                 val r = snack.showSnackbar(T("Wecker gelöscht"), actionLabel = T("Rückgängig"), duration = SnackbarDuration.Short)
                                 if (r == SnackbarResult.ActionPerformed) store.upsert(a.copy(updatedAt = System.currentTimeMillis()))
                             }
                         }) {
-                            AlarmCard(a, unsynced = sync.failed && a.id in sync.pendingAlarmIds,
+                            AlarmCard(a, shape, unsynced = sync.failed && a.id in sync.pendingAlarmIds,
                                 onEnabled = { store.setEnabled(a.id, it) }, onClick = { onEdit(a.id) })
                         }
                     }
@@ -148,13 +153,13 @@ fun signalOrange(): Color = if (isDark()) Color(0xFFF5A04A) else Color(0xFFB4530
 /** Zur Seite wischen (links oder rechts) löscht den Wecker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeAlarm(a: Alarm, onDelete: () -> Unit, content: @Composable () -> Unit) {
+private fun SwipeAlarm(a: Alarm, shape: androidx.compose.ui.graphics.Shape, onDelete: () -> Unit, content: @Composable () -> Unit) {
     val state = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
         if (v != SwipeToDismissBoxValue.Settled) { onDelete(); true } else false
     }, positionalThreshold = { it * 0.35f })
     SwipeToDismissBox(state, backgroundContent = {
         val left = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
-        Row(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(cs.error).padding(horizontal = 24.dp),
+        Row(Modifier.fillMaxSize().clip(shape).background(cs.error).padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (left) Arrangement.Start else Arrangement.End) {
             Icon(Icons.Outlined.Delete, null, tint = cs.onError)
@@ -165,14 +170,14 @@ private fun SwipeAlarm(a: Alarm, onDelete: () -> Unit, content: @Composable () -
 }
 
 @Composable
-fun AlarmCard(a: Alarm, unsynced: Boolean, onEnabled: (Boolean) -> Unit, onClick: () -> Unit) {
+fun AlarmCard(a: Alarm, shape: androidx.compose.ui.graphics.Shape, unsynced: Boolean, onEnabled: (Boolean) -> Unit, onClick: () -> Unit) {
     val on = a.enabled
     val bg = if (on) cs.primaryContainer else cs.surfaceContainer
     val fg = if (on) cs.onPrimaryContainer else cs.onSurface
     val muted = if (on) cs.onPrimaryContainer.copy(alpha = 0.8f) else cs.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(bg).clickable(onClick = onClick)
-            .padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 18.dp),
+        Modifier.fillMaxWidth().clip(shape).background(bg).clickable(onClick = onClick)
+            .padding(start = 24.dp, end = 14.dp, top = 16.dp, bottom = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

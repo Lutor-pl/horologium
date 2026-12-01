@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
@@ -150,8 +151,19 @@ private fun presetText(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
 }
 
+/** Meldet, dass dieser Bildschirm den Ruhezustand selbst darstellt (nur solange [active]). */
 @Composable
-private fun RegisterAmbient() = DisposableEffect(Unit) { Ambient.handled.value = true; onDispose { Ambient.handled.value = false } }
+private fun RegisterAmbient(active: Boolean) = DisposableEffect(active) {
+    Ambient.handled.value = active
+    onDispose { Ambient.handled.value = false }
+}
+
+/** true, solange die App wirklich sichtbar ist – im Hintergrund laufen keine Anzeige-Schleifen (spart Akku). */
+@Composable
+private fun isVisible(): Boolean {
+    val st by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    return st.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+}
 
 // ------------------------------------------------------------------ Timer
 
@@ -223,15 +235,17 @@ fun TimerCustomTime(onDone: () -> Unit) {
 /** Laufender Timer: Lünette 5–60 wie bei Google (Bogen = Sekunden der laufenden Minute). */
 @Composable
 private fun TimerRun() {
-    RegisterAmbient()
+    RegisterAmbient(true)
     val ctx = LocalContext.current
     val s by TimerLogic.state.collectAsStateWithLifecycle()
     val ambient = Ambient.on.value
     val atick = Ambient.tick.intValue
+    val visible = isVisible()
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(s.running, ambient, atick) {
+    LaunchedEffect(s.running, ambient, atick, visible) {
         tick = System.currentTimeMillis()
-        while (s.running && !ambient) { tick = System.currentTimeMillis(); delay(100) }
+        // Nur bei sichtbarem, hellem Display jede Viertelsekunde aktualisieren
+        while (s.running && !ambient && visible) { tick = System.currentTimeMillis(); delay(250) }
     }
     val left = s.left(tick)
     val secFrac = ((left % 60_000L) / 60_000f).let { if (it == 0f && left > 0) 1f else it }
@@ -270,16 +284,18 @@ private fun TimerRun() {
 /** Stoppuhr mit Lünette 5–60 wie bei Google: Bogen läuft jede Minute einmal herum. */
 @Composable
 fun StopwatchW() {
-    RegisterAmbient()
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { StopwatchLogic.load(ctx) }
     val s by StopwatchLogic.state.collectAsStateWithLifecycle()
+    RegisterAmbient(s.running)
     val ambient = Ambient.on.value
     val atick = Ambient.tick.intValue
+    val visible = isVisible()
     var tick by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(s.running, ambient, atick) {
+    LaunchedEffect(s.running, ambient, atick, visible) {
         tick = android.os.SystemClock.elapsedRealtime()
-        while (s.running && !ambient) { tick = android.os.SystemClock.elapsedRealtime(); delay(40) }
+        // Hundertstel nur bei sichtbarem, hellem Display; im Hintergrund und Ruhezustand keine Schleife
+        while (s.running && !ambient && visible) { tick = android.os.SystemClock.elapsedRealtime(); delay(50) }
     }
     val el = s.elapsed(if (s.running) tick else android.os.SystemClock.elapsedRealtime())
     val txt = StopwatchLogic.fmt(el)

@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.items
@@ -132,7 +133,11 @@ class WearMainActivity : ComponentActivity() {
         openTab.value = intent?.getStringExtra("open")
         // Ruhezustand (Display gedimmt): Timer und Stoppuhr bleiben sichtbar, nur mit Minuten und Umrissen
         lifecycle.addObserver(androidx.wear.ambient.AmbientLifecycleObserver(this, object : androidx.wear.ambient.AmbientLifecycleObserver.AmbientLifecycleCallback {
-            override fun onEnterAmbient(ambientDetails: androidx.wear.ambient.AmbientLifecycleObserver.AmbientDetails) { Ambient.on.value = true }
+            override fun onEnterAmbient(ambientDetails: androidx.wear.ambient.AmbientLifecycleObserver.AmbientDetails) {
+                Ambient.on.value = true
+                // Nur ein laufender Timer / eine laufende Stoppuhr bleibt im Ruhezustand sichtbar – sonst zurück zum Zifferblatt (spart Akku)
+                if (!Ambient.handled.value) moveTaskToBack(true)
+            }
             override fun onUpdateAmbient() { Ambient.tick.intValue++ }
             override fun onExitAmbient() { Ambient.on.value = false }
         }))
@@ -380,7 +385,9 @@ fun World() {
     val ctx = LocalContext.current
     val cities by Store.get(ctx).cities.collectAsStateWithLifecycle()
     var now by remember { mutableStateOf(Instant.now()) }
-    LaunchedEffect(Unit) { while (true) { delay(15_000); now = Instant.now() } }
+    val lc = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val lcs by lc.currentStateAsState()
+    LaunchedEffect(lcs) { while (lcs.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) { now = Instant.now(); delay(15_000) } }
     val f = clockFormatterPadded()
     WList {
         item { ListHeader { Text(T("Weltzeit")) } }

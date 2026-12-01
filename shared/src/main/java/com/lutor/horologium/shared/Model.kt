@@ -39,6 +39,7 @@ data class Alarm(
     val watchRing: Boolean = true,
     val watchTone: String? = null,        // null = Standard-Weckton der Watch
     val watchToneTitle: String? = null,
+    val watchSameAsPhone: Boolean = true,  // Watch bekommt denselben Ton wie das Handy (wird übertragen)
     val watchAscending: Boolean = true,
     val watchVibration: Int = Vib.STARK,
     val updatedAt: Long = System.currentTimeMillis(),

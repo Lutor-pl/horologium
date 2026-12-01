@@ -37,6 +37,17 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.ui.graphics.Color
+import com.lutor.horologium.shared.durText
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
@@ -88,142 +99,111 @@ fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
     val alarms = store.visibleAlarms(all)
     val now = rememberNow()
     val next = Scheduler.nextAlarm(alarms)
-    var expanded by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf<Alarm?>(null) }
     val scope = rememberCoroutineScope()
+    val snack = remember { SnackbarHostState() }
 
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         val wide = maxWidth > 640.dp
-        val header: @Composable () -> Unit = {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ScreenTitle(T("Wecker"), Modifier.weight(1f))
+        Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 24.dp else 16.dp, vertical = 8.dp)) {
+            // Kopfzeile: Überschrift „Wecker“ nur, wenn es noch gar keine Wecker gibt.
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    when {
+                        alarms.isEmpty() -> ScreenTitle(T("Wecker"))
+                        next != null -> Text(T("Nächster Wecker in %s", durText(java.time.Duration.between(now, next.second).toMinutes().coerceAtLeast(0) + 1)),
+                            color = signalOrange(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        else -> Text(T("Kein Wecker aktiv"), color = cs.onSurfaceVariant, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, T("Einstellungen")) }
             }
-        }
-        val banner: @Composable () -> Unit = {
-            if (sync.failed) SyncFailedBanner(busy = busy, onSync = {
-                busy = true; scope.launch { SyncManager.syncNowAndWait(ctx); busy = false }
-            })
-        }
-        val hero: @Composable (Modifier) -> Unit = { m ->
-            if (next != null) NextAlarmHero(next.first, next.second, now, m)
-            else Card(m.fillMaxWidth(), radius = 26) { Text(T("Kein Wecker aktiv"), style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant) }
-        }
-        val list: @Composable (Modifier) -> Unit = { m ->
-            LazyColumn(m, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 96.dp)) {
-                items(alarms, key = { it.id }) { a ->
-                    AlarmCard(
-                        a = a,
-                        expanded = expanded == a.id,
-                        unsynced = sync.failed && a.id in sync.pendingAlarmIds,
-                        onToggleExpand = { expanded = if (expanded == a.id) null else a.id },
-                        onEnabled = { store.setEnabled(a.id, it) },
-                        onEdit = { onEdit(a.id) },
-                        onDelete = { confirmDelete = a },
-                    )
+            if (sync.failed) Box(Modifier.padding(vertical = 6.dp)) {
+                SyncFailedBanner(busy = busy, onSync = { busy = true; scope.launch { SyncManager.syncNowAndWait(ctx); busy = false } })
+            }
+            Spacer(Modifier.height(8.dp))
+            if (alarms.isEmpty()) {
+                Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(Icons.Outlined.Alarm, null, Modifier.size(64.dp), tint = cs.onSurfaceVariant.copy(alpha = 0.5f))
+                    Spacer(Modifier.height(12.dp))
+                    Text(T("Noch keine Wecker. Tippe auf +, um einen hinzuzufügen."), color = cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-                if (alarms.isEmpty()) item {
-                    Text(T("Noch keine Wecker. Tippe auf +, um einen hinzuzufügen."), color = cs.onSurfaceVariant, modifier = Modifier.padding(8.dp))
+            } else {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 96.dp)) {
+                    items(alarms, key = { it.id }) { a ->
+                        SwipeAlarm(a, onDelete = {
+                            store.delete(a.id)
+                            scope.launch {
+                                val r = snack.showSnackbar(T("Wecker gelöscht"), actionLabel = T("Rückgängig"), duration = SnackbarDuration.Short)
+                                if (r == SnackbarResult.ActionPerformed) store.upsert(a.copy(updatedAt = System.currentTimeMillis()))
+                            }
+                        }) {
+                            AlarmCard(a, unsynced = sync.failed && a.id in sync.pendingAlarmIds,
+                                onEnabled = { store.setEnabled(a.id, it) }, onClick = { onEdit(a.id) })
+                        }
+                    }
                 }
             }
         }
-        if (wide) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { header(); banner(); hero(Modifier) }
-                list(Modifier.width(340.dp).padding(top = 52.dp))
-            }
-        } else {
-            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                header(); banner(); hero(Modifier); list(Modifier.weight(1f))
-            }
-        }
+        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp))
         FloatingActionButton(
             onClick = { onEdit(null) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
             containerColor = cs.primary, contentColor = cs.onPrimary, shape = RoundedCornerShape(20.dp),
         ) { Icon(Icons.Filled.Add, T("Wecker hinzufügen")) }
     }
-
-    confirmDelete?.let { a ->
-        AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            title = { Text(T("Wecker löschen?")) },
-            text = { Text(T("%s wird auf Handy und Watch gelöscht.", "${a.name.ifBlank { T("Wecker") }} · ${a.timeText}")) },
-            confirmButton = { Button(onClick = { store.delete(a.id); confirmDelete = null }) { Text(T("Löschen")) } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(T("Abbrechen")) } },
-        )
-    }
 }
 
+/** Orange für „Nächster Wecker in …“ – passend zum orangen Minutenzeiger im Icon. */
 @Composable
-fun NextAlarmHero(a: Alarm, at: ZonedDateTime, now: ZonedDateTime, modifier: Modifier = Modifier) {
-    val dark = isDark()
-    val bg = if (dark) cs.surfaceContainer else cs.primary
-    val fg = if (dark) cs.onSurface else cs.onPrimary
-    val time = if (dark) cs.primary else cs.onPrimary
-    val muted = if (dark) cs.onSurfaceVariant else cs.onPrimary.copy(alpha = 0.85f)
-    Card(modifier.fillMaxWidth(), color = bg, radius = 26, pad = PaddingValues(horizontal = 20.dp, vertical = 16.dp)) {
-        Column {
-            Text(T("Nächster Wecker · %s", Scheduler.untilText(at, now)) + (if (a.name.isNotBlank()) " · ${a.name}" else ""), color = muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(a.timeText, color = time, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 68.sp)
-            Spacer(Modifier.height(6.dp))
-            if (dark) DayPills(a.days)
-            else DayPills(a.days, onColor = cs.onPrimary, onText = cs.primary, offColor = cs.onPrimary.copy(alpha = 0.16f), offText = cs.onPrimary)
-            if (a.days.isEmpty()) Text(T("Einmalig"), color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+fun signalOrange(): Color = if (isDark()) Color(0xFFF5A04A) else Color(0xFFB45309)
+
+/** Zur Seite wischen (links oder rechts) löscht den Wecker. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeAlarm(a: Alarm, onDelete: () -> Unit, content: @Composable () -> Unit) {
+    val state = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
+        if (v != SwipeToDismissBoxValue.Settled) { onDelete(); true } else false
+    }, positionalThreshold = { it * 0.35f })
+    SwipeToDismissBox(state, backgroundContent = {
+        val left = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+        Row(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(cs.error).padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (left) Arrangement.Start else Arrangement.End) {
+            Icon(Icons.Outlined.Delete, null, tint = cs.onError)
+            Spacer(Modifier.width(8.dp))
+            Text(T("Löschen"), color = cs.onError, fontWeight = FontWeight.Bold)
         }
-    }
+    }) { content() }
 }
 
 @Composable
-fun AlarmCard(a: Alarm, expanded: Boolean, unsynced: Boolean, onToggleExpand: () -> Unit, onEnabled: (Boolean) -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
-    val shape = RoundedCornerShape(if (expanded) 22.dp else 18.dp)
+fun AlarmCard(a: Alarm, unsynced: Boolean, onEnabled: (Boolean) -> Unit, onClick: () -> Unit) {
+    val on = a.enabled
+    val bg = if (on) cs.primaryContainer else cs.surfaceContainer
+    val fg = if (on) cs.onPrimaryContainer else cs.onSurface
+    val muted = if (on) cs.onPrimaryContainer.copy(alpha = 0.8f) else cs.onSurfaceVariant
     Column(
-        Modifier.fillMaxWidth().animateContentSize()
-            .then(if (expanded) Modifier.border(BorderStroke(2.dp, cs.primary), shape) else Modifier)
-            .clip(shape).background(cs.surfaceContainer).clickable(onClick = onToggleExpand)
-            .padding(start = 18.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(bg).clickable(onClick = onClick)
+            .padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
     ) {
+        Text(a.name.ifBlank { Scheduler.daysText(a.days) }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = muted)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                if (a.name.isNotBlank()) Text(a.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (expanded) cs.primary else cs.onSurfaceVariant)
-                Text(a.timeText, fontSize = if (expanded) 40.sp else 26.sp, fontWeight = FontWeight.ExtraBold,
-                    color = if (a.enabled) cs.onSurface else cs.onSurfaceVariant)
-                if (unsynced) WarnChip(T("Noch nicht synchronisiert"))
-                else if (!expanded) Text(Scheduler.daysText(a.days), fontSize = 12.sp, color = cs.onSurfaceVariant)
-            }
-            IconButton(onClick = onToggleExpand) {
-                Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, if (expanded) T("Zuklappen") else T("Aufklappen"), tint = cs.onSurfaceVariant)
-            }
-            Switch(checked = a.enabled, onCheckedChange = onEnabled, modifier = Modifier.padding(end = 6.dp))
+            Text(a.timeText, fontSize = 44.sp, lineHeight = 50.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, color = fg, modifier = Modifier.weight(1f))
+            Switch(checked = on, onCheckedChange = onEnabled)
         }
-        if (expanded) {
-            Spacer(Modifier.height(8.dp))
-            DayPills(a.days)
-            Spacer(Modifier.height(10.dp))
-            InfoLine(T("Weckton"), (a.phoneToneTitle ?: T("Systemton")) + if (a.ascending) " · ansteigend" else "")
-            InfoLine(T("Vibration"), Vib.label(a.vibration) + " · " + T("Schlummern %d Min.", a.snoozeMinutes))
-            InfoLine(T("Watch"), if (a.watchRing) T("Ton + Vibration (%s)", Vib.label(a.watchVibration)) else T("Nur Vibration (%s)", Vib.label(a.watchVibration)))
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 6.dp)) {
-                Button(onClick = onEdit, modifier = Modifier.weight(1f).height(48.dp)) {
-                    Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(T("Bearbeiten"))
-                }
-                Spacer(Modifier.width(8.dp))
-                FilledTonalIconButton(onClick = onDelete, modifier = Modifier.size(48.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(contentColor = cs.error)) {
-                    Icon(Icons.Outlined.Delete, T("Wecker löschen"))
+        if (unsynced) WarnChip(T("Noch nicht synchronisiert"))
+        else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (d in 1..7) {
+                val act = d in a.days
+                Box(Modifier.size(22.dp).clip(CircleShape).background(
+                    if (act) (if (on) cs.onPrimaryContainer else cs.primary) else (if (on) cs.onPrimaryContainer.copy(alpha = 0.12f) else cs.surfaceContainerHighest)),
+                    contentAlignment = Alignment.Center) {
+                    Text(Scheduler.dayShort(d).take(1), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                        color = if (act) (if (on) cs.primaryContainer else cs.onPrimary) else muted)
                 }
             }
+            if (a.days.isEmpty()) Text(T("Einmalig"), fontSize = 12.sp, color = muted, modifier = Modifier.padding(start = 2.dp))
         }
     }
 }
-
-@Composable
-private fun InfoLine(k: String, v: String) {
-    Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 2.dp)) {
-        Text(k, fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
-        Text(v, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-    }
-}
-

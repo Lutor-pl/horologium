@@ -153,22 +153,8 @@ fun TimerScreen() {
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        if (addPreset) {
-            var mins by remember { mutableStateOf("") }
-            var secs by remember { mutableStateOf("") }
-            AlertDialog(onDismissRequest = { addPreset = false }, title = { Text(T("Eigene Zeit")) },
-                text = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(mins, { mins = it.filter(Char::isDigit).take(3) }, label = { Text(T("Minuten")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                        OutlinedTextField(secs, { secs = it.filter(Char::isDigit).take(2) }, label = { Text(T("Sekunden")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                    }
-                },
-                confirmButton = { TextButton(onClick = {
-                    val ms = ((mins.toLongOrNull() ?: 0) * 60 + (secs.toLongOrNull() ?: 0).coerceAtMost(59)) * 1000
-                    if (ms >= 1000) { if (ms !in custom) saveCustom((custom + ms).takeLast(6)); TimerLogic.setTotal(ctx, ms) }
-                    addPreset = false
-                }) { Text(T("Hinzufügen")) } },
-                dismissButton = { TextButton(onClick = { addPreset = false }) { Text(T("Abbrechen")) } })
+        if (addPreset) TimeEntryDialog(title = T("Eigene Zeit"), initialMs = 0L, confirm = T("Hinzufügen"), onDismiss = { addPreset = false }) { ms ->
+            if (ms !in custom) saveCustom((custom + ms).takeLast(6)); TimerLogic.setTotal(ctx, ms); addPreset = false
         }
         removePreset?.let { ms ->
             AlertDialog(onDismissRequest = { removePreset = null }, title = { Text(T("Zeit entfernen?")) }, text = { Text(presetText(ms)) },
@@ -177,26 +163,8 @@ fun TimerScreen() {
         }
         Spacer(Modifier.height(60.dp))
     }
-    if (edit) {
-        var mins by remember { mutableStateOf((s.totalMs / 60_000).toString()) }
-        var secs by remember { mutableStateOf(((s.totalMs / 1000) % 60).toString()) }
-        var label by remember { mutableStateOf(s.label) }
-        AlertDialog(onDismissRequest = { edit = false }, title = { Text(T("Timer einstellen")) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(mins, { mins = it.filter(Char::isDigit).take(3) }, label = { Text(T("Minuten")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                        OutlinedTextField(secs, { secs = it.filter(Char::isDigit).take(2) }, label = { Text(T("Sekunden")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                    }
-                    OutlinedTextField(label, { label = it.take(24) }, label = { Text(T("Bezeichnung")) }, singleLine = true)
-                }
-            },
-            confirmButton = { TextButton(onClick = {
-                val ms = ((mins.toLongOrNull() ?: 0) * 60 + (secs.toLongOrNull() ?: 0).coerceAtMost(59)) * 1000
-                if (ms > 0) TimerLogic.setTotal(ctx, ms)
-                TimerLogic.setLabel(ctx, label.ifBlank { T("Timer") }); edit = false
-            }) { Text(T("OK")) } },
-            dismissButton = { TextButton(onClick = { edit = false }) { Text(T("Abbrechen")) } })
+    if (edit) TimeEntryDialog(title = T("Timer einstellen"), initialMs = s.totalMs, confirm = T("OK"), onDismiss = { edit = false }) { ms ->
+        TimerLogic.setTotal(ctx, ms); edit = false
     }
 }
 
@@ -295,9 +263,41 @@ fun Bar(frac: Float) {
 
 fun goalText(min: Int) = durText(min.toLong())
 
+/** Zeiteingabe: oben Std. / Min. / Sek., unten bündig „Abbrechen“ und „Hinzufügen“. */
+@Composable
+fun TimeEntryDialog(title: String, initialMs: Long, confirm: String, onDismiss: () -> Unit, onConfirm: (Long) -> Unit) {
+    val total = initialMs / 1000
+    var h by remember { mutableStateOf(if (total >= 3600) (total / 3600).toString() else "") }
+    var m by remember { mutableStateOf(if (total > 0) ((total / 60) % 60).toString() else "") }
+    var sec by remember { mutableStateOf(if (total > 0) (total % 60).toString() else "") }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(cs.surfaceContainerHigh).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                @Composable fun field(v: String, max: Int, label: String, set: (String) -> Unit) =
+                    OutlinedTextField(v, { set(it.filter(Char::isDigit).take(max)) }, label = { Text(label, maxLines = 1) }, singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                field(h, 2, T("Std."), { h = it }); Text("/", fontSize = 22.sp, color = cs.onSurfaceVariant)
+                field(m, 2, T("Min."), { m = it }); Text("/", fontSize = 22.sp, color = cs.onSurfaceVariant)
+                field(sec, 2, T("Sek."), { sec = it })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(52.dp)) { Text(T("Abbrechen"), fontWeight = FontWeight.Bold) }
+                Button(onClick = {
+                    val ms = ((h.toLongOrNull() ?: 0) * 3600 + (m.toLongOrNull() ?: 0).coerceAtMost(59) * 60 + (sec.toLongOrNull() ?: 0).coerceAtMost(59)) * 1000
+                    if (ms >= 1000) onConfirm(ms) else onDismiss()
+                }, modifier = Modifier.weight(1f).height(52.dp)) { Text(confirm, fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
+}
+
 /** „5 Min.“ oder „1:30 Min.“ für die Timer-Kacheln. */
 fun presetText(ms: Long): String {
     val sec = ms / 1000; val m = sec / 60; val r = sec % 60
+    if (m >= 60) return "${m / 60}:%02d:%02d".format(m % 60, r)
     return if (r == 0L) T("%d Min.", m.toInt()) else T("%s Min.", "$m:%02d".format(r))
 }
 fun fmtDuration(d: Duration): String = durText(d.toMinutes().coerceAtLeast(0))

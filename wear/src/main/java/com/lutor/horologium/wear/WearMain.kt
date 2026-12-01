@@ -126,6 +126,10 @@ class WearMainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Ab Wear OS 4 nötig – ohne diese Erlaubnis zeigt die Watch beim Klingeln weder Karte noch Vollbild.
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         Thread({ runCatching { Tones.publishLocal(applicationContext) } }, "horo-tones").start()
         setContent { WearTheme { WearNav() } }
     }
@@ -176,6 +180,13 @@ fun Home(go: (String) -> Unit) {
     var busy by remember { mutableStateOf(false) }
     WList {
         item { ListHeader { Text(T("Wecker")) } }
+        // Ohne Benachrichtigungs-Erlaubnis erscheint beim Klingeln nichts zum Ausschalten
+        if (android.os.Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) item {
+            Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = W.warnBg, contentColor = W.warnFg),
+                label = { Text(T("Benachrichtigungen erlauben"), maxLines = 2) })
+        }
         // Ohne „Vollbild-Benachrichtigungen“ kann der Klingel-Bildschirm nicht von selbst erscheinen
         if (android.os.Build.VERSION.SDK_INT >= 34 && !ctx.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) item {
             Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)

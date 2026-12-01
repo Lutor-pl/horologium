@@ -54,9 +54,6 @@ data class SleepState(
     val goalMinutes: Int = 8 * 60,
     val reminder: Boolean = true,
     val reminderBefore: Int = 30,
-    val bedtimeAt: Long? = null,          // gesetzt durch T("Ins Bett")
-    val lastBedFrom: Long? = null,
-    val lastBedTo: Long? = null,
     val updatedAt: Long = 0L,
 )
 

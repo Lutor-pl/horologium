@@ -1,5 +1,3 @@
 <resources>
     <string name="app_name">Horologium</string>
-    <string name="tile_bed">Ins Bett</string>
-    <string name="complication_bed">Horologium: Ins Bett</string>
 </resources>

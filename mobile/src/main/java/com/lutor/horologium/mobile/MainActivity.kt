@@ -4,6 +4,13 @@
  */
 package com.lutor.horologium.mobile
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import com.lutor.horologium.shared.T
 import android.Manifest
 import android.app.NotificationManager
@@ -43,17 +50,14 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.lutor.horologium.shared.Scheduler
-import com.lutor.horologium.shared.SleepManager
 import com.lutor.horologium.shared.Store
 
 enum class Tab(private val key: String) { WECKER("Wecker"), WELTZEIT("Weltzeit"), TIMER("Timer"), STOPPUHR("Stoppuhr"), SCHLAF("Schlaf");
@@ -154,8 +158,29 @@ fun HoroRoot(open: String?, dynamic: Boolean, setDynamic: (Boolean) -> Unit) {
 fun SettingsSheet(dynamic: Boolean, setDynamic: (Boolean) -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
-    ModalBottomSheet(onDismissRequest = onClose) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    var about by remember { mutableStateOf(false) }
+    if (about) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { about = false },
+        icon = {
+            // App-Icon (Vordergrund auf blauem Kreis – adaptive Icons lassen sich nicht direkt zeichnen)
+            androidx.compose.foundation.layout.Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(0xFF293D7A))) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+            }
+        },
+        title = { Text("Horologium") },
+        text = {
+            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(T("Entwickelt von Lutor"), style = MaterialTheme.typography.bodyLarge)
+                Text(T("Version %s", version), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { about = false }) { Text(T("Schließen")) } },
+    )
+    // Öffnet direkt in voller Inhaltshöhe (kein Zwischenzustand, der beim Hochwischen springt/zittert)
+    // und bleibt höchstens 80 % hoch – die Anzeige „Wecker in …“ oben bleibt sichtbar.
+    val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.8f).dp
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = maxH).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(T("Einstellungen"), style = MaterialTheme.typography.titleLarge)
             SettingRow(T("Systemfarbe verwenden"), if (Build.VERSION.SDK_INT >= 31) T("Farben aus Android übernehmen (sonst Blau)") else T("Ab Android 12 verfügbar – es gilt Blau"),
                 trailing = { Switch(checked = dynamic && Build.VERSION.SDK_INT >= 31, onCheckedChange = setDynamic, enabled = Build.VERSION.SDK_INT >= 31) })
@@ -170,10 +195,9 @@ fun SettingsSheet(dynamic: Boolean, setDynamic: (Boolean) -> Unit, onClose: () -
                 ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
             })
             OtherClockApps()
-            SectionLabel(T("Über Horologium"))
-            SettingRow("Horologium", T("Entwickelt von Lutor"), value = T("Version %s", version), divider = false)
-            Text(T("Karten: © OpenStreetMap-Mitwirkende, Natural Earth. Schrift: Manrope (SIL Open Font License)."),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 28.dp))
+            // „Über Horologium“ als Knopf – die Angaben stehen in einem eigenen Fenster
+            SettingRow(T("Über Horologium"), onClick = { about = true }, divider = false)
+            Spacer(Modifier.height(28.dp))
         }
     }
 }

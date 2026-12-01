@@ -64,9 +64,9 @@ object W {
 }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private fun mr(w: Int) = Font(SR.font.manrope, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+private fun mr(w: Int) = Font(SR.font.redhat_display, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Manrope = FontFamily(mr(500), mr(600), mr(700), mr(800))
+val AppFont = FontFamily(mr(500), mr(600), mr(700), mr(800))
 
 private val BlueScheme = ColorScheme(
     primary = W.accent, onPrimary = W.onAccent,
@@ -81,7 +81,7 @@ fun WearTheme(content: @Composable () -> Unit) {
     // Farbe vom Zifferblatt (Wear OS 6), sonst Blau – Hintergrund bleibt immer dunkel.
     val dyn = dynamicColorScheme(LocalContext.current)
     val t = Typography()
-    fun TextStyle.m() = copy(fontFamily = Manrope)
+    fun TextStyle.m() = copy(fontFamily = AppFont)
     MaterialTheme(
         colorScheme = dyn ?: BlueScheme,
         typography = Typography(

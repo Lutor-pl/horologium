@@ -4,78 +4,49 @@
  */
 package com.lutor.horologium.mobile
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.dp
 import com.lutor.horologium.shared.clockFormatter
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
-import org.maplibre.android.MapLibre
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.camera.CameraUpdateFactory
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
-import org.maplibre.android.maps.Style
-import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.FillLayer
-import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.sources.GeoJsonSource
-import org.maplibre.geojson.Feature
-import org.maplibre.geojson.FeatureCollection
-import org.maplibre.geojson.Point
-import org.maplibre.geojson.Polygon
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import kotlin.math.hypot
 
 private val HM: DateTimeFormatter get() = clockFormatter()
 
-/** Steuerung von außen (Knöpfe +, −, Zentrieren). */
+/** Steuerung von außen (Knöpfe +, −, Standort). */
 class MapControl {
     var zoomBy: (Float) -> Unit = {}
     var recenter: () -> Unit = {}
+    /** Zum Standort springen, hineinzoomen und ihn markieren. */
+    var locate: (lon: Double, lat: Double) -> Unit = { _, _ -> }
 }
 
-fun isOnline(ctx: Context): Boolean {
-    val cm = ctx.getSystemService(ConnectivityManager::class.java)
-    val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-}
 
 /** Eingebaute Offline-Karte (Natural Earth): verschieben, zoomen, antippen. */
 @Composable
@@ -119,6 +90,11 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
         off = clampOff(c - (c - off) * (ns / scale), ns); scale = ns
     }
     control.recenter = { initial() }
+    var me by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    control.locate = { lon, lat ->
+        me = lon to lat
+        if (size.width > 0) center(lon, lat, (size.width / 40f).coerceIn(minScale(), size.width / 6f))
+    }
 
     val sea = if (dark) Color(0xFF101828) else Color(0xFFDCE4F7)
     val landC = if (dark) Color(0xFF2A3A66) else Color.White
@@ -127,8 +103,8 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
     val labC = if (dark) Color(0xFFE8EAF2) else Color(0xFF181C25)
     val subC = if (dark) Color(0xFF8BA4EE) else Color(0xFF293D7A)
 
-    val tStyle = remember(labC) { TextStyle(fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = labC) }
-    val nStyle = remember(subC) { TextStyle(fontFamily = Manrope, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, color = subC) }
+    val tStyle = remember(labC) { TextStyle(fontFamily = AppFont, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = labC) }
+    val nStyle = remember(subC) { TextStyle(fontFamily = AppFont, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, color = subC) }
 
     Canvas(
         modifier
@@ -184,6 +160,13 @@ fun BuiltinMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (
             drawText(t, topLeft = Offset(r.left, r.top))
             drawText(n, topLeft = Offset(r.left, r.top + t.size.height - 2))
         }
+        // Eigener Standort: blauer Punkt mit weißem Rand und Hof
+        me?.let { (lon, lat) ->
+            val p = Offset(off.x + ((lon + 180) * scale).toFloat(), off.y + ((90 - lat) * scale).toFloat())
+            drawCircle(Color(0xFF4285F4).copy(alpha = 0.22f), 9.dp.toPx(), p)
+            drawCircle(Color.White, 5.5.dp.toPx(), p)
+            drawCircle(Color(0xFF4285F4), 4.dp.toPx(), p)
+        }
     }
 }
 
@@ -194,117 +177,4 @@ private fun rankFor(degVisible: Float): Int = when {
     degVisible > 45 -> 5
     degVisible > 20 -> 7
     else -> 10
-}
-
-/** OpenStreetMap-Karte (MapLibre + OpenFreeMap, Kartendaten © OpenStreetMap-Mitwirkende). */
-@Composable
-fun OsmMap(modifier: Modifier, control: MapControl, dark: Boolean, onCity: (City) -> Unit) {
-    val ctx = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val cities = remember { WorldData.cities(ctx) }
-    val home = remember { WorldData.homeCity(ctx) }
-    var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
-    var styleRef by remember { mutableStateOf<Style?>(null) }
-    val mapView = remember {
-        MapLibre.getInstance(ctx)
-        MapView(ctx).apply { onCreate(null) }
-    }
-    DisposableEffect(lifecycle) {
-        val obs = LifecycleEventObserver { _, e ->
-            when (e) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
-                else -> {}
-            }
-        }
-        lifecycle.addObserver(obs)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) mapView.onStart()
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
-        onDispose { lifecycle.removeObserver(obs); mapView.onPause(); mapView.onStop(); mapView.onDestroy() }
-    }
-    val initial = CameraPosition.Builder().target(LatLng((home?.y ?: 45.0) - 8, home?.x ?: 10.0)).zoom(1.3).build()
-    control.zoomBy = { f -> mapRef?.animateCamera(CameraUpdateFactory.zoomBy(if (f > 1) 1.0 else -1.0)) }
-    control.recenter = { mapRef?.animateCamera(CameraUpdateFactory.newCameraPosition(initial)) }
-
-    fun cityFeatures(now: Instant): FeatureCollection {
-        val list = cities.filter { it.r <= 4 }.take(220)
-        return FeatureCollection.fromFeatures(list.map { c ->
-            Feature.fromGeometry(Point.fromLngLat(c.x, c.y)).apply {
-                addStringProperty("label", HM.format(WorldData.localTime(c.z, now)) + "\n" + c.name)
-                addNumberProperty("rank", c.r)
-                addBooleanProperty("home", c == home)
-            }
-        })
-    }
-    fun nightFeature(now: Instant): Feature {
-        val z = now
-        val pts = mutableListOf<Point>()
-        val path = WorldData.nightPath(z)
-        // Pfad wieder in Länge/Breite umrechnen (Punkte im 2°-Raster)
-        val m = android.graphics.PathMeasure(path.asAndroidPath(), true)
-        val pos = FloatArray(2); var d = 0f
-        while (d < m.length) { m.getPosTan(d, pos, null); pts += Point.fromLngLat((pos[0] - 180).toDouble(), (90 - pos[1]).toDouble().coerceIn(-85.0, 85.0)); d += 2f }
-        if (pts.isNotEmpty()) pts += pts.first()
-        return Feature.fromGeometry(Polygon.fromLngLats(listOf(pts)))
-    }
-
-    LaunchedEffect(styleRef) {
-        val st = styleRef ?: return@LaunchedEffect
-        while (true) {
-            val now = Instant.now()
-            (st.getSource("cities") as? GeoJsonSource)?.setGeoJson(cityFeatures(now))
-            (st.getSource("night") as? GeoJsonSource)?.setGeoJson(nightFeature(now))
-            delay(30_000)
-        }
-    }
-
-    AndroidView(modifier = modifier, factory = {
-        mapView.getMapAsync { map ->
-            mapRef = map
-            map.uiSettings.isRotateGesturesEnabled = false
-            map.uiSettings.isTiltGesturesEnabled = false
-            map.uiSettings.isCompassEnabled = false
-            map.cameraPosition = initial
-            val url = if (dark) "https://tiles.openfreemap.org/styles/dark" else "https://tiles.openfreemap.org/styles/positron"
-            map.setStyle(Style.Builder().fromUri(url)) { st ->
-                val now = Instant.now()
-                st.addSource(GeoJsonSource("night", nightFeature(now)))
-                st.addLayer(FillLayer("night-fill", "night").withProperties(
-                    PropertyFactory.fillColor(if (dark) android.graphics.Color.BLACK else 0xFF181C3C.toInt()),
-                    PropertyFactory.fillOpacity(if (dark) 0.35f else 0.16f)))
-                st.addSource(GeoJsonSource("cities", cityFeatures(now)))
-                st.addLayer(CircleLayer("city-dots", "cities").withProperties(
-                    PropertyFactory.circleRadius(Expression.switchCase(Expression.get("home"), Expression.literal(5f), Expression.literal(3.5f))),
-                    PropertyFactory.circleColor(Expression.switchCase(Expression.get("home"), Expression.color(Signal.orange.toArgb()), Expression.color(if (dark) 0xFF8BA4EE.toInt() else 0xFF293D7A.toInt()))),
-                    PropertyFactory.circleStrokeColor(if (dark) 0xFF101828.toInt() else android.graphics.Color.WHITE),
-                    PropertyFactory.circleStrokeWidth(1.4f)))
-                st.addLayer(SymbolLayer("city-labels", "cities").withProperties(
-                    PropertyFactory.textField(Expression.get("label")),
-                    PropertyFactory.textSize(11f),
-                    PropertyFactory.textAnchor("left"),
-                    PropertyFactory.textJustify("left"),
-                    PropertyFactory.textOffset(arrayOf(0.7f, 0f)),
-                    PropertyFactory.textColor(if (dark) 0xFFE8EAF2.toInt() else 0xFF181C25.toInt()),
-                    PropertyFactory.textHaloColor(if (dark) 0xFF101828.toInt() else android.graphics.Color.WHITE),
-                    PropertyFactory.textHaloWidth(1.6f),
-                    PropertyFactory.symbolSortKey(Expression.get("rank"))))
-                styleRef = st
-            }
-            map.addOnMapClickListener { ll ->
-                val sc = map.projection
-                val p = sc.toScreenLocation(ll)
-                val best = cities.filter { it.r <= 6 }.minByOrNull {
-                    val q = sc.toScreenLocation(LatLng(it.y, it.x)); hypot((q.x - p.x).toDouble(), (q.y - p.y).toDouble())
-                }
-                if (best != null) {
-                    val q = sc.toScreenLocation(LatLng(best.y, best.x))
-                    if (hypot((q.x - p.x).toDouble(), (q.y - p.y).toDouble()) < 120) onCity(best)
-                }
-                true
-            }
-        }
-        mapView
-    })
 }

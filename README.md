@@ -37,7 +37,7 @@ Entwickelt von **Lutor** · © 2026 Lutor
 - Morgens nach dem Wecker: „Im Bett verbracht“ im Vergleich zum Schlafziel, *Nicht stören* wieder aus
 
 **Design**
-- Material 3 Expressive, Schrift Manrope
+- Material 3 Expressive, Schrift Red Hat Display
 - Hell & Dunkel am Handy, **Dynamic Color** (Systemfarbe aus Android), sonst Blau
 - Watch immer dunkel, Akzentfarbe vom Zifferblatt
 - Angepasst an das Galaxy Z Fold 8 (Außen- und Innendisplay) und jedes andere Format
@@ -106,7 +106,7 @@ Danach baut jeder Push beide APKs (*Actions → Artefakte*). Ein Tag wie `v1.0` 
 
 ## Quellen & Lizenzen
 - Kartendaten: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende (über [OpenFreeMap](https://openfreemap.org)), [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei)
-- Schrift: [Manrope](https://github.com/sharanda/manrope) – SIL Open Font License 1.1 (`licenses/Manrope-OFL.txt`)
+- Schrift: [Red Hat Display](https://github.com/sharanda/manrope) – SIL Open Font License 1.1 (`licenses/Red Hat Display-OFL.txt`)
 - Kartenbibliothek: [MapLibre Native](https://maplibre.org) – BSD-2-Clause
 
 © 2026 Lutor. Alle Rechte vorbehalten.

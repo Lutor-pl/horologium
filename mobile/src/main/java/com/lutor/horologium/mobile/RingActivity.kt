@@ -4,6 +4,7 @@
  */
 package com.lutor.horologium.mobile
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.basicMarquee
 import com.lutor.horologium.shared.T
 import android.app.KeyguardManager
@@ -33,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight

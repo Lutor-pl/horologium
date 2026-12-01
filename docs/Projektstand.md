@@ -15,7 +15,7 @@ Der Name **Horologium** kommt aus dem Lateinischen (Uhr).
 - **Handy:** heller und dunkler Modus, folgt dem System. **Watch:** immer dunkel.
 - **Standardfarbe Blau:** hell #293D7A, dunkel #8BA4EE. Optional übernimmt die App die Android-Systemfarbe (Dynamic Color).
 - **Signalfarben** bleiben fest: Gelb für Warnungen, Grün für Erfolg.
-- **Schrift:** Manrope (SIL Open Font License).
+- **Schrift:** Red Hat Display (SIL Open Font License).
 - **Navigationsleiste** mit 5 Tabs: Wecker, Weltzeit, Timer, Stoppuhr, Schlaf. Auf dem aufgeklappten Fold wird daraus eine Seitenleiste.
 - **App-Icon:** offener Ring, Zeiger auf 6:15, Minutenzeiger orange.
 
@@ -129,7 +129,7 @@ Die Ergebnisse liegen in `mobile/build/outputs/…` und `wear/build/outputs/…`
   - Nur noch Schlafziel und Erinnerung (15/30/45 Min., über die Breite verteilt).
   - Entfernt: „Ins Bett“ samt Kachel, Komplikation und „Nicht stören“-Steuerung, „Heute ins Bett um“ und die Morgen-Auswertung.
 - **Watch-Klingelbildschirm:** Name, Uhrzeit, großer „Aus“-Knopf, kleines „Schlummern“. Die Watch-Wecker lassen sich durch Wischen löschen.
-- **Schrift:** weiterhin Manrope. Vorschläge A–E liegen als Bild vor; Empfehlung: Outfit.
+- **Schrift:** weiterhin Red Hat Display. Vorschläge A–E liegen als Bild vor; Empfehlung: Outfit.
 
 ## Fehlerbehebungen
 - Klingelton-Vorhören repariert, mit Ausweichtönen (Samsung ohne Standard-Weckton) und Hinweis bei Wecker-Lautstärke 0.

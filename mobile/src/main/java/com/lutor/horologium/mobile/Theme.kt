@@ -58,13 +58,13 @@ object Signal {
 }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private fun manrope(w: Int) = Font(SR.font.manrope, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+private fun appFont(w: Int) = Font(SR.font.redhat_display, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Manrope = FontFamily(manrope(400), manrope(500), manrope(600), manrope(700), manrope(800))
+val AppFont = FontFamily(appFont(400), appFont(500), appFont(600), appFont(700), appFont(800))
 
 private val base = Typography()
-private fun TextStyle.m() = copy(fontFamily = Manrope)
+private fun TextStyle.m() = copy(fontFamily = AppFont)
 val HTypography = Typography(
     displayLarge = base.displayLarge.m().copy(fontWeight = FontWeight.ExtraBold),
     displayMedium = base.displayMedium.m().copy(fontWeight = FontWeight.ExtraBold),

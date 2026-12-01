@@ -72,5 +72,4 @@ dependencies {
     implementation("androidx.compose.material3:material3-window-size-class")
     implementation("androidx.compose.material3:material3-adaptive-navigation-suite")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("org.maplibre.gl:android-sdk:13.8.0")
 }

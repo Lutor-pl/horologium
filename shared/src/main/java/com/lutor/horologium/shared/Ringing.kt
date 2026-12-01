@@ -37,8 +37,6 @@ object Notif {
     const val ID_RING = 1001
     const val ID_SYNC = 1002
     const val ID_SLEEP = 1003
-    const val ID_BED = 1004
-    const val ID_TIMER_RUN = 1005
     const val ID_RING_ALERT = 1006
 
     fun ensure(ctx: Context) {
@@ -274,7 +272,6 @@ class RingService : Service() {
         val current = MutableStateFlow<RingState?>(null)
         val ringing: StateFlow<RingState?> get() = current
         /** Nach dem Ausschalten: T("Im Bett verbracht")-Info für die Oberfläche. */
-        val lastBedSummary = MutableStateFlow<Pair<Long, Long>?>(null)
 
         fun dismiss(ctx: Context) = ctx.startService(Intent(ctx, RingService::class.java).setAction(ACT_DISMISS))
         fun snooze(ctx: Context) = ctx.startService(Intent(ctx, RingService::class.java).setAction(ACT_SNOOZE))

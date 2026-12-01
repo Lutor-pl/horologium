@@ -4,6 +4,8 @@
  */
 package com.lutor.horologium.mobile
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.lutor.horologium.shared.T
 import com.lutor.horologium.shared.clockFormatter
 import com.lutor.horologium.shared.clockFormatterPadded
@@ -11,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -40,30 +40,23 @@ import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -77,7 +70,6 @@ import com.lutor.horologium.shared.Store
 import com.lutor.horologium.shared.WorldCity
 import java.time.Instant
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
 private val HHMM: DateTimeFormatter get() = clockFormatterPadded()
 private val HM: DateTimeFormatter get() = clockFormatter()
@@ -88,11 +80,14 @@ fun WorldScreen() {
     val store = Store.get(ctx)
     val cityList by store.cities.collectAsStateWithLifecycle()
     val now = rememberNow(10_000)
-    var osm by remember { mutableStateOf(store.getBool("osmMap", false)) }
-    val online = remember(osm) { isOnline(ctx) }
+    val control = remember { MapControl() }
+    // Standort-Knopf: einmal nach „Ungefährer Standort“ fragen, dann hinspringen und hineinzoomen
+    val locate: () -> Unit = { MyLocation.get(ctx) { lon, lat -> if (lon != null && lat != null) control.locate(lon, lat)
+        else { android.widget.Toast.makeText(ctx, T("Standort gerade nicht verfügbar"), android.widget.Toast.LENGTH_SHORT).show(); control.recenter() } } }
+    val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) locate() else control.recenter() }
     var popup by remember { mutableStateOf<City?>(null) }
     var adding by remember { mutableStateOf(false) }
-    val control = remember { MapControl() }
     val home = remember { WorldData.homeCity(ctx) }
     val dark = isDark()
 
@@ -107,27 +102,20 @@ fun WorldScreen() {
         Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 24.dp else 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ScreenTitle(T("Weltzeit"))
-                Spacer(Modifier.width(16.dp))
-                Row(Modifier.clip(RoundedCornerShape(50)).background(cs.surfaceContainer).padding(start = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Map, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("OSM", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
-                    Switch(checked = osm, onCheckedChange = { osm = it; store.putBool("osmMap", it) }, modifier = Modifier.scale(0.72f))
-                }
                 Spacer(Modifier.weight(1f))
                 Text((home?.name ?: T("Hier")) + " · ", fontSize = 14.sp, color = cs.onSurfaceVariant)
                 Text(HM.format(now), fontSize = if (wide) 20.sp else 14.sp, fontWeight = FontWeight.ExtraBold, color = cs.primary)
             }
             Box(Modifier.fillMaxWidth().height(mapH).clip(RoundedCornerShape(24.dp))) {
-                if (osm && online) OsmMap(Modifier.fillMaxSize(), control, dark) { popup = it }
-                else BuiltinMap(Modifier.fillMaxSize(), control, dark) { popup = it }
+                BuiltinMap(Modifier.fillMaxSize(), control, dark) { popup = it }
                 Column(Modifier.align(Alignment.TopEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MapBtn(Icons.Filled.Add, T("Hineinzoomen")) { control.zoomBy(1.6f) }
                     MapBtn(Icons.Filled.Remove, T("Herauszoomen")) { control.zoomBy(1 / 1.6f) }
-                    MapBtn(Icons.Filled.MyLocation, T("Zentrieren")) { control.recenter() }
+                    MapBtn(Icons.Filled.MyLocation, T("Mein Standort")) {
+                        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) locate()
+                        else permLauncher.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                    }
                 }
-                if (osm && !online) Text(T("Offline – eingebaute Karte"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(10.dp).clip(RoundedCornerShape(50)).background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(horizontal = 10.dp, vertical = 4.dp))
                 popup?.let { c ->
                     CityPopup(c, Modifier.align(Alignment.BottomCenter).padding(12.dp), onAdd = { add(c); popup = null }, onClose = { popup = null })
                 }
@@ -258,3 +246,21 @@ private fun AddCityDialog(onPick: (City) -> Unit, onClose: () -> Unit) {
     )
 }
 
+
+
+/** Ungefährer Standort über den LocationManager (ohne Google-Dienste). Liefert null, wenn nichts verfügbar ist. */
+object MyLocation {
+    @android.annotation.SuppressLint("MissingPermission")
+    fun get(ctx: android.content.Context, cb: (Double?, Double?) -> Unit) {
+        val lm = ctx.getSystemService(android.location.LocationManager::class.java)
+        val providers = listOf(android.location.LocationManager.NETWORK_PROVIDER, "fused", android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.PASSIVE_PROVIDER)
+            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        if (last != null && System.currentTimeMillis() - last.time < 30 * 60_000L) { cb(last.longitude, last.latitude); return }
+        val p = providers.firstOrNull { it != android.location.LocationManager.PASSIVE_PROVIDER }
+        if (p == null || android.os.Build.VERSION.SDK_INT < 30) { cb(last?.longitude, last?.latitude); return }
+        runCatching {
+            lm.getCurrentLocation(p, null, ctx.mainExecutor) { loc -> val l = loc ?: last; cb(l?.longitude, l?.latitude) }
+        }.onFailure { cb(last?.longitude, last?.latitude) }
+    }
+}

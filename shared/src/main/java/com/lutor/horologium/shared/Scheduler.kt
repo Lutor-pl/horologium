@@ -9,7 +9,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import java.time.DayOfWeek
 import java.time.ZonedDateTime
 
 /** Plant alle Wecker beim System ein (AlarmManager.setAlarmClock – zuverlässig auch im Doze-Modus). */
@@ -102,12 +101,6 @@ object Scheduler {
         Store.get(ctx).putLong("snoozeUntil:" + a.id, at)
     }
 
-    fun cancelSnooze(ctx: Context, id: String) {
-        val req = id.hashCode() xor 0x5A5A
-        cancelBoth(ctx, firePi(ctx, id, KIND_SNOOZE, req), id, KIND_SNOOZE, req)
-        Store.get(ctx).putLong("snoozeUntil:$id", 0L)
-    }
-
     // ---------- Timer ----------
     fun scheduleTimer(ctx: Context, endAt: Long) = setClock(ctx, endAt, firePi(ctx, "timer", KIND_TIMER, 777), "timer", KIND_TIMER, 777)
     fun cancelTimer(ctx: Context) = cancelBoth(ctx, firePi(ctx, "timer", KIND_TIMER, 777), "timer", KIND_TIMER, 777)
@@ -127,6 +120,4 @@ object Scheduler {
         return T("in %s", durText(mins))
     }
 
-    @Suppress("unused")
-    private val dow = DayOfWeek.MONDAY
 }

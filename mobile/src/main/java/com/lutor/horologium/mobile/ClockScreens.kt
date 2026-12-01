@@ -5,6 +5,8 @@
  */
 package com.lutor.horologium.mobile
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.lutor.horologium.shared.T
 import com.lutor.horologium.shared.durText
 import com.lutor.horologium.shared.clockFormatter
@@ -16,7 +18,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,30 +41,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -83,8 +78,6 @@ import com.lutor.horologium.shared.Store
 import com.lutor.horologium.shared.TimerLogic
 import com.lutor.horologium.shared.fmtTimer
 import kotlinx.coroutines.delay
-import java.time.Duration
-import java.time.format.DateTimeFormatter
 
 // ------------------------------------------------------------------ Timer
 
@@ -254,13 +247,6 @@ fun SleepScreen() {
 private fun Stepper(sym: String, desc: String, onClick: () -> Unit) =
     FilledTonalButton(onClick = onClick, modifier = Modifier.size(44.dp), contentPadding = PaddingValues(0.dp)) { Text(sym, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
 
-@Composable
-fun Bar(frac: Float) {
-    Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(cs.surfaceContainerHighest)) {
-        Box(Modifier.fillMaxWidth(frac).height(10.dp).clip(RoundedCornerShape(5.dp)).background(cs.primary))
-    }
-}
-
 fun goalText(min: Int) = durText(min.toLong())
 
 /** Zeiteingabe: oben Std. / Min. / Sek., unten bündig „Abbrechen“ und „Hinzufügen“. */
@@ -300,5 +286,3 @@ fun presetText(ms: Long): String {
     if (m >= 60) return "${m / 60}:%02d:%02d".format(m % 60, r)
     return if (r == 0L) T("%d Min.", m.toInt()) else T("%s Min.", "$m:%02d".format(r))
 }
-fun fmtDuration(d: Duration): String = durText(d.toMinutes().coerceAtLeast(0))
-

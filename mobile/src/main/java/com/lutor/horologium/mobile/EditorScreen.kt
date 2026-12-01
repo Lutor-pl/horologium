@@ -4,13 +4,13 @@
  */
 package com.lutor.horologium.mobile
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.basicMarquee
 import com.lutor.horologium.shared.T
-import android.app.Activity
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
-import android.os.Build
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -57,7 +56,6 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
@@ -69,10 +67,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -82,7 +76,6 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -90,13 +83,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.produceState
 import com.lutor.horologium.shared.HJson
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -188,10 +179,8 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
         // Uhrzeit groß, daneben „Bearbeiten“ (öffnet die Zeitauswahl)
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(a.timeText, fontSize = 60.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clickable { pickTime = true })
-            // „Bearbeiten“ öffnet die Zeitauswahl; sobald etwas geändert wurde (oder bei neuem Wecker) wird daraus „Speichern“.
+            // Kein „Bearbeiten“-Knopf: alles ist direkt bearbeitbar. „Speichern“ erscheint erst nach der ersten Änderung (bei neuem Wecker sofort).
             if (isNew || a != original) Button(onClick = save, modifier = Modifier.height(52.dp)) { Text(T("Speichern"), fontWeight = FontWeight.ExtraBold) }
-            else Button(onClick = { pickTime = true }, colors = ButtonDefaults.buttonColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.onSurface),
-                modifier = Modifier.height(52.dp)) { Text(T("Bearbeiten"), fontWeight = FontWeight.Bold) }
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DayPills(a.days, size = 44, onToggle = { d -> a = a.copy(days = if (d in a.days) a.days - d else a.days + d) })
@@ -316,17 +305,6 @@ suspend fun transferPhoneToneToWatch(ctx: android.content.Context, a: Alarm): Al
     return a.copy(watchTone = "custom:$fileName", watchToneTitle = title)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun VibChooser(value: Int, onChange: (Int) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        for (v in 0..2) SegmentedButton(
-            selected = value == v, onClick = { onChange(v) },
-            shape = SegmentedButtonDefaults.itemShape(v, 3),
-        ) { Text(Vib.label(v)) }
-    }
-}
-
 /** Nach dem Speichern, wenn die erste Übertragung zur Watch fehlschlägt. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -365,22 +343,6 @@ fun SyncFailedSheet(a: Alarm, onDone: () -> Unit) {
 }
 
 @Composable
-private fun ToneOption(title: String, sub: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(if (selected) cs.secondaryContainer else Color.Transparent)
-            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 8.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            if (sub.isNotBlank()) Text(sub, color = cs.onSurfaceVariant, fontSize = 13.sp)
-        }
-        RadioButton(selected = selected, onClick = null)
-    }
-}
-
-@Composable
 private fun SubHeader(title: String, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         FilledTonalIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, T("Zurück")) }
@@ -399,17 +361,6 @@ private fun displayName(ctx: android.content.Context, uri: Uri): String =
 @Composable
 fun PhoneToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
     val ctx = LocalContext.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        if (r.resultCode == Activity.RESULT_OK) {
-            val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) r.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
-            else @Suppress("DEPRECATION") r.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            if (uri == null || RingtoneManager.isDefault(uri)) onChange(a.copy(phoneTone = null, phoneToneTitle = null))
-            else {
-                val title = runCatching { RingtoneManager.getRingtone(ctx, uri)?.getTitle(ctx) }.getOrNull() ?: T("Systemton")
-                onChange(a.copy(phoneTone = uri.toString(), phoneToneTitle = title))
-            }
-        }
-    }
     val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -478,7 +429,10 @@ fun WatchToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
                 SettingRow(T("Vibration"), value = Vib.label(a.watchVibration), onClick = { onChange(a.copy(watchVibration = (a.watchVibration + 1) % 3)) })
             }
         }
-        Card(pad = PaddingValues(10.dp)) { ToneOption(T("Wie am Handy"), "", true) {} }
+        // Nur Information, ohne Auswahlkreis: die Watch nutzt immer denselben Ton wie das Handy
+        Card(pad = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+            Text(T("Wie am Handy"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth())
+        }
         SectionLabel(T("Töne auf der Watch"))
         Card(pad = PaddingValues(10.dp)) {
             Column {

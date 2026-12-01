@@ -147,7 +147,6 @@ class Store private constructor(ctx: Context) {
         }
         if (changed) { val list = map.values.toList(); _alarms.value = list; save("alarms", list) }
         if (remote.sleep.updatedAt > _sleep.value.updatedAt) {
-            val before = _sleep.value
             _sleep.value = remote.sleep; save("sleep", remote.sleep); changed = true
         }
         if (remote.cities.updatedAt > _cities.value.updatedAt) {

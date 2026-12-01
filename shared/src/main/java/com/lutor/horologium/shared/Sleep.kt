@@ -11,16 +11,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import java.time.Instant
-import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 object SleepManager {
     private val HM: DateTimeFormatter get() = clockFormatter()
 
-    fun fmtDur(ms: Long): String = durText(ms / 60_000)
-    fun fmtTime(ms: Long): String = HM.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
 
     /** Empfohlene Zeit zum Schlafengehen: nächster Wecker minus Schlafziel. */
     fun bedtimeFor(ctx: Context): Pair<ZonedDateTime, ZonedDateTime>? {

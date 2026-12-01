@@ -155,7 +155,7 @@ adb version
 Am einfachsten geht es mit dem Skript `Installieren.command`. Es installiert Handy und Uhr nacheinander und setzt auf der Uhr automatisch alle nötigen Freigaben (siehe Abschnitt 7).
 
 ```
-~/Pictures/Plex/Uhr\ und\ wecker/Skripte/Installieren.command
+DEIN-ORDNER/Installieren.command
 ```
 
 Das Skript fragt dich Schritt für Schritt:
@@ -171,7 +171,9 @@ Die Befehle kannst du so kopieren. Ersetze nur:
 - **`PORT`** durch die Zahl hinter dem Doppelpunkt auf derselben Seite,
 - **`KOPPELPORT`** und **`CODE`** durch die Angaben unter „Neues Gerät koppeln“.
 
-Die APKs liegen im Ordner `~/Pictures/Plex/Uhr und wecker/Apps`. Das Leerzeichen im Ordnernamen wird im Terminal mit `\ ` geschrieben.
+- **`DEIN-ORDNER`** durch den Ordner, in dem die APKs liegen (zum Beispiel `~/Downloads`).
+
+> Tipp: Statt den Ordner abzutippen, kannst du die APK-Datei aus dem Finder ins Terminal ziehen – dann steht der richtige Pfad automatisch da. Leerzeichen im Ordnernamen werden im Terminal mit `\ ` geschrieben.
 
 ### Verbinden
 
@@ -191,12 +193,12 @@ adb devices
 
 **Handy am Kabel:**
 ```
-adb -d install -r ~/Pictures/Plex/Uhr\ und\ wecker/Apps/Horologium-Handy.apk
+adb -d install -r DEIN-ORDNER/Horologium-Handy.apk
 ```
 
 **Uhr über WLAN:**
 ```
-adb -s DEINE-IP-ADRESSE:PORT install -r ~/Pictures/Plex/Uhr\ und\ wecker/Apps/Horologium-Watch.apk
+adb -s DEINE-IP-ADRESSE:PORT install -r DEIN-ORDNER/Horologium-Watch.apk
 ```
 
 | Teil | Bedeutung |
@@ -275,7 +277,7 @@ Die vorinstallierte **Google-Uhr** hat Systemrechte und braucht das alles nicht.
 
 **Protokoll der Uhr abholen** (direkt beim Klingeln ausführen):
 ```
-adb -s DEINE-IP-ADRESSE:PORT logcat -d -v time > ~/Pictures/Plex/Uhr\ und\ wecker/Diagnose/watch-log.txt
+adb -s DEINE-IP-ADRESSE:PORT logcat -d -v time > DEIN-ORDNER/watch-log.txt
 ```
 `logcat -d` holt die letzten Minuten aus dem Speicher der Uhr. Das funktioniert auch, wenn die WLAN-Verbindung zwischendurch abgerissen ist.
 

@@ -52,13 +52,13 @@ Entwickelt von **Lutor** · © 2026 Lutor
 
 > Schritt für Schritt mit Erklärung jedes Befehls: **[docs/Anleitung.md](docs/Anleitung.md)**. Auf der Uhr sind bei selbst installierter App drei Freigaben per ADB nötig (Abschnitt 6–7).
 
-In den Befehlen ersetzt du **`DEINE-IP-ADRESSE`** und **`PORT`** durch die Angaben von der Seite *Debugging über WLAN* des Geräts. Die APKs liegen hier im Ordner `~/Pictures/Plex/Uhr und wecker/Apps` – passe den Pfad an, wenn sie woanders liegen.
+In den Befehlen ersetzt du **`DEINE-IP-ADRESSE`** und **`PORT`** durch die Angaben von der Seite *Debugging über WLAN* des Geräts. **`DEIN-ORDNER`** ersetzt du durch den Ordner, in dem die APKs liegen (zum Beispiel `~/Downloads`).
 
 ### Handy (am USB-Kabel)
 1. Samsung: *Einstellungen → Sicherheit und Datenschutz → Automatische Sperre* ausschalten, dann in den Entwickleroptionen **USB-Debugging** einschalten.
 2. Installieren:
    ```
-   adb -d install -r ~/Pictures/Plex/Uhr\ und\ wecker/Apps/Horologium-Handy.apk
+   adb -d install -r DEIN-ORDNER/Horologium-Handy.apk
    ```
 3. Horologium öffnen und Benachrichtigungen erlauben.
 
@@ -69,7 +69,7 @@ In den Befehlen ersetzt du **`DEINE-IP-ADRESSE`** und **`PORT`** durch die Angab
    ```
    adb pair DEINE-IP-ADRESSE:KOPPELPORT CODE
    adb connect DEINE-IP-ADRESSE:PORT
-   adb -s DEINE-IP-ADRESSE:PORT install -r ~/Pictures/Plex/Uhr\ und\ wecker/Apps/Horologium-Watch.apk
+   adb -s DEINE-IP-ADRESSE:PORT install -r DEIN-ORDNER/Horologium-Watch.apk
    ```
 4. Freigaben für den Klingel-Bildschirm (nur bei selbst installierter App, einmalig):
    ```

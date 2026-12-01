@@ -67,7 +67,7 @@ Diese Anleitung erklärt die App, die Installation auf Handy und Uhr per ADB und
 
 ### Klingeln auf der Uhr
 
-![Klingel-Bildschirm](bilder/7_Watch_Klingeln_neu.png)
+![Klingel-Bildschirm](bilder/8_Watch_Klingeln_Bogen.png)
 
 - Beim Klingeln erscheint auf der Uhr dieser Bildschirm: Name, Uhrzeit, großer **„Aus“**-Knopf und kleiner **„Schlummern“**-Knopf.
 - Die Größen passen sich an jedes Display an.

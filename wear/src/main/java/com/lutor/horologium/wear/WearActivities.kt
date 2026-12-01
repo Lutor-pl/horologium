@@ -62,11 +62,9 @@ class WearRingActivity : ComponentActivity() {
     private fun startRingFrom(i: Intent?) {
         val id = i?.getStringExtra(Scheduler.EXTRA_ID) ?: return
         val kind = i.getStringExtra(Scheduler.EXTRA_KIND) ?: Scheduler.KIND_ALARM
-        if (RingService.ringing.value?.id == id) return
-        if (kind == Scheduler.KIND_ALARM) {
-            val a = Store.get(this).alarm(id)
-            if (a == null || !a.enabled) { finish(); return }
-        }
+        if (RingService.ringing.value?.id == id) return   // klingelt schon (Sicherheits-Signal war schneller) → nur anzeigen
+        // Nicht auf „an“ prüfen: einmalige Wecker werden beim Klingeln schon ausgeschaltet.
+        if (kind == Scheduler.KIND_ALARM && Store.get(this).alarm(id) == null) { finish(); return }
         runCatching {
             androidx.core.content.ContextCompat.startForegroundService(this,
                 Intent(this, RingService::class.java).putExtra(Scheduler.EXTRA_ID, id).putExtra(Scheduler.EXTRA_KIND, kind))

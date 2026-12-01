@@ -1,6 +1,8 @@
 # Horologium – Projektstand
 
-*Entwickelt von Lutor · Stand: 1. Dezember 2026*
+*Entwickelt von Lutor · Stand: 1. Dezember 2026, 16:10 Uhr*
+
+> Der aktuelle Stand steht ganz unten im Abschnitt **„Stand 1. Dezember 2026 – Nachmittag“**. Ältere Abschnitte bleiben als Verlauf stehen.
 
 Dieses Dokument fasst alle Entscheidungen, Funktionen und offenen Punkte aus der Entwicklung zusammen, damit nichts verloren geht.
 
@@ -165,8 +167,62 @@ Die Ergebnisse liegen in `mobile/build/outputs/…` und `wear/build/outputs/…`
 ## Versionen am 1.12.2026
 - Handy 4815550, Watch 4815961 (mit Überlagerungs-Berechtigung).
 
+
+---
+
+# Stand 1. Dezember 2026 – Nachmittag
+
+## Design-Änderungen (umgesetzt, Handy)
+- **Kacheln überall gruppiert und gerundet** (wie Android-Benachrichtigungen): erste Kachel oben stark gerundet, letzte unten, dazwischen kleinere Rundung, 4 dp Abstand.
+  - Startseite (Wecker): außen 44, innen 18 („Variante A“).
+  - Editor, Untermenüs, Einstellungen, Schlaf: außen 28, innen 14.
+- **Wecker bearbeiten als Fenster**, das von unten bis knapp unter „Wecker in …“ hochfährt (gilt auch für „+“).
+  - Schließen: Griff nach unten ziehen, dunkle Fläche antippen oder Zurück-Geste.
+  - Ungespeicherte Änderungen → Rückfrage „Änderungen verwerfen?“.
+  - Untermenüs Ton, Lautstärke, Watch **schieben sich von rechts nach links** herein, zurück umgekehrt.
+  - Watch-Untermenü: Info-Kachel „Wie am Handy – Der Ton wird beim Speichern auf die Watch übertragen.“
+- **Timer und Stoppuhr** mit gleichem Aufbau:
+  - Flacher, langgezogener Ring (wie die Knöpfe, „Variante B“), max. 260 dp breit, Seitenverhältnis 1,75, Rand 6 dp, Schrift mit Innenabstand.
+  - Drei Knöpfe: links klein, Mitte groß (Start/Pause), rechts klein. Timer: +1 Min. / Reset, Stoppuhr: Runde / Reset.
+  - Timer-Schnellwahl und Stoppuhr-Runden als Kacheln, gleich breit (max. 320 dp) und gleich hoch (48 dp).
+  - Stoppuhr: Ring läuft einmal pro Minute, darüber die laufende Runde; schnellste Runde grün, langsamste rot.
+- **Weltkarte:** Heimatstadt gelb, eigener Standort roter Punkt.
+- **Einstellungen:** Kacheln gruppiert, „Über Horologium“ als eigene Kachel.
+
+## Versionen (Stand 16:10 Uhr)
+| Datei | Version | Installiert |
+|---|---|---|
+| Horologium-Handy.apk | 4818220 | Fold 8 ✅ |
+| Horologium-Watch.apk | 4817471 | Pixel Watch 4 ✅ |
+| Horologium-Handy.aab | 4818290 | für Google Play |
+| Horologium-Watch.aab | 4818311 | für Google Play |
+
+Die Watch-App wurde heute Nachmittag nicht verändert (nur gemeinsame Übersetzungen ergänzt).
+
+## Ablage auf dem Mac
+- Alles liegt in `~/Pictures/Plex/Uhr und wecker/` – **nichts mehr in Downloads**.
+  - `Apps/` – nur die jeweils neueste APK und AAB für Handy und Watch.
+  - `Skripte/`, `Dokumente/`, `Entwürfe/` (alle Vorschaubilder), `Diagnose/`, `Quellcode/`, `Signatur/`.
+- Installieren, wenn Handy (Kabel) und Watch (WLAN) gleichzeitig verbunden sind:
+  ```
+  adb -d install -r DEIN-ORDNER/Horologium-Handy.apk
+  adb -s DEINE-IP-ADRESSE:PORT install -r DEIN-ORDNER/Horologium-Watch.apk
+  ```
+  Ohne `-d` bzw. `-s` meldet ADB `more than one device/emulator`.
+- Version prüfen: `adb -d shell dumpsys package com.lutor.horologium | grep versionCode`
+
+## GitHub
+- README und `docs/Anleitung.md` aktualisiert: neue Bilder im aktuellen Design, Funktionen, ADB-Befehle mit Platzhaltern `DEINE-IP-ADRESSE`, `PORT`, `DEIN-ORDNER` (keine persönlichen Pfade oder Adressen).
+- **Release „Horologium 1.0“** veröffentlicht, Tag **v1.0.0**, mit `Horologium-Handy.apk` und `Horologium-Watch.apk`. Repository bleibt **privat**.
+- Verlauf umgeschrieben: alle Commits auf **Lutor** eingetragen, keine Claude-Vermerke mehr. Künftige Commits ebenfalls nur als Lutor.
+- Der automatische Build „APKs bauen“ (GitHub Actions) schlägt bei jedem Push fehl – die vier Signatur-Secrets fehlen. Die Apps werden lokal gebaut und signiert; die Meldung kann ignoriert werden.
+
+## Arbeitsweise
+- **Vor jedem Umbau erst fragen** und Design-Änderungen als Vorschau (Bild) zeigen.
+- Vorschaubilder liegen in `Entwürfe/` (Nr. 10–19 von heute).
+
 ## Offen
-- Play Console: Identitätsbestätigung des Kontos „Lutor“ abwarten → interner Test (Handy- und Wear-OS-Track).
-- GitHub-Release `1.0.0-test1` von Hand anlegen (Release-Erstellung ist aus der Sitzung gesperrt).
-- Schriftwahl A–E.
+- Play Console: Identitätsbestätigung des Kontos „Lutor“ abwarten → interner Test (Handy- und Wear-OS-Track) mit den AABs aus `Apps/`.
+- Neues Bearbeiten-Fenster und Ring-Größe auf dem Fold 8 testen (Schrift nicht auf der Linie).
+- Optional: automatischen Build auf GitHub abschalten oder Secrets eintragen.
 - Test auf anderen Uhren (z. B. Samsung Galaxy Watch).

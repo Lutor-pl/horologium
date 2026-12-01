@@ -106,9 +106,16 @@ class Store private constructor(ctx: Context) {
         prefs.getInt("defWatchVib", Vib.STARK),
     )
 
+    /** Neuer Wecker übernimmt Ton (Handy + Watch) und Toneinstellungen des zuletzt gespeicherten Weckers. */
     fun newAlarm(hour: Int, minute: Int): Alarm {
         val (r, a, v) = watchDefaults()
-        return Alarm(hour = hour, minute = minute, watchRing = r, watchAscending = a, watchVibration = v)
+        val base = Alarm(hour = hour, minute = minute, watchRing = r, watchAscending = a, watchVibration = v)
+        val last = _alarms.value.filter { !it.deleted }.maxByOrNull { it.updatedAt } ?: return base
+        return base.copy(
+            phoneTone = last.phoneTone, phoneToneTitle = last.phoneToneTitle,
+            watchTone = last.watchTone, watchToneTitle = last.watchToneTitle, watchSameAsPhone = last.watchSameAsPhone,
+            volume = last.volume, ascending = last.ascending,
+        )
     }
 
     fun updateSleep(f: (SleepState) -> SleepState) {

@@ -67,7 +67,7 @@ Diese Anleitung erklärt die App, die Installation auf Handy und Uhr per ADB und
 
 ### Klingeln auf der Uhr
 
-![Klingel-Bildschirm](bilder/6_Watch_Klingeln.png)
+![Klingel-Bildschirm](bilder/7_Watch_Klingeln_neu.png)
 
 - Beim Klingeln erscheint auf der Uhr dieser Bildschirm: Name, Uhrzeit, großer **„Aus“**-Knopf und kleiner **„Schlummern“**-Knopf.
 - Die Größen passen sich an jedes Display an.
@@ -79,7 +79,7 @@ Diese Anleitung erklärt die App, die Installation auf Handy und Uhr per ADB und
 ![Übersicht](uebersicht-bereiche.png)
 
 - **Weltzeit:** Karte mit Tag/Nacht-Grenze, Städteliste.
-- **Timer:** Schnellwahl 1 / 5 / 10 / 15 Min. und eigene Zeiten über die Plus-Kachel.
+- **Timer:** Schnellwahl 1 / 5 / 10 / 15 Min. und eigene Zeiten über die Plus-Kachel. Läuft synchron auf Handy und Uhr.
 - **Stoppuhr:** mit Runden.
 - **Schlaf:** Schlafziel und Erinnerung (15 / 30 / 45 Min.).
 

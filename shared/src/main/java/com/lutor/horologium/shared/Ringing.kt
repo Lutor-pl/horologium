@@ -282,7 +282,11 @@ class RingService : Service() {
         /** Gemeinsame Logik beim Beenden: Einmal-Wecker abschalten, Schlummern, Gegenstelle informieren, Zeit im Bett. */
         fun handleStop(ctx: Context, id: String, kind: String, snooze: Boolean, fromRemote: Boolean) {
             val store = Store.get(ctx)
-            if (kind == Scheduler.KIND_TIMER) { TimerLogic.finished(ctx); return }
+            if (kind == Scheduler.KIND_TIMER) {
+                TimerLogic.finished(ctx)
+                if (!fromRemote) SyncManager.sendDismiss(ctx, id, false)   // auch auf dem anderen Gerät ausschalten
+                return
+            }
             val a = store.alarm(id) ?: return
             if (snooze) {
                 Scheduler.snooze(ctx, a)

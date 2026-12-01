@@ -96,5 +96,6 @@ object Paths {
     const val MSG_PREVIEW = "/horologium/preview"
     const val MSG_SYNC_NOW = "/horologium/sync-now"
     const val MSG_DELETE_TONE = "/horologium/delete-tone"
+    const val MSG_TIMER = "/horologium/timer"
     const val CHANNEL_TONE = "/horologium/tonefile/"
 }

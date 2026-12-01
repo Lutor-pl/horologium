@@ -102,36 +102,40 @@ class WearRingActivity : ComponentActivity() {
 
 
 /**
- * Klingel-Bildschirm: alle Größen relativ zur Display-Breite, damit „Aus“ groß ist und
- * „Schlummern“ trotzdem auf jedem runden oder eckigen Display sichtbar bleibt.
+ * Klingel-Bildschirm (Entwurf „Vorschlag 3“): Name und Uhrzeit oben, großer „Aus“-Knopf, der sich seitlich
+ * an den runden Rand schmiegt, darunter ein roter „Schlummern“-Knopf mit Abstand zum Rand.
+ * Alle Maße relativ zur Display-Größe, damit es auf jeder Uhr passt.
  */
 @androidx.compose.runtime.Composable
 fun RingScreen(isTimer: Boolean, title: String, time: String, onOff: () -> Unit, onSnooze: () -> Unit) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(W.bg), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
         val w = minOf(maxWidth, maxHeight)
         val d = androidx.compose.ui.platform.LocalDensity.current
         fun sp(f: Float) = with(d) { (w * f).toSp() }
         val cs = MaterialTheme.colorScheme
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, color = W.muted, fontSize = sp(0.045f), fontWeight = FontWeight.Bold,
+        // Name + Uhrzeit
+        Column(Modifier.fillMaxWidth().padding(top = w * 0.115f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, color = W.muted, fontSize = sp(0.046f), fontWeight = FontWeight.Bold,
                 maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(0.6f).basicMarquee())
-            Text(time, color = cs.onSurface, fontSize = sp(0.12f), fontWeight = FontWeight.ExtraBold, lineHeight = sp(0.135f))
-            Spacer(Modifier.height(w * 0.03f))
-            Box(Modifier.width(w * 0.72f).height(w * 0.23f).clip(androidx.compose.foundation.shape.RoundedCornerShape(w * 0.07f))
-                .background(cs.primary).clickable(onClick = onOff), contentAlignment = Alignment.Center) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    WIcon(Icons.Filled.Close, null, tint = cs.onPrimary, modifier = Modifier.size(w * 0.085f))
-                    Spacer(Modifier.width(w * 0.025f))
-                    Text(T("Aus"), color = cs.onPrimary, fontSize = sp(0.085f), fontWeight = FontWeight.ExtraBold)
-                }
+            Text(time, color = androidx.compose.ui.graphics.Color(0xFFF2F2F2), fontSize = sp(0.118f), fontWeight = FontWeight.ExtraBold, lineHeight = sp(0.125f))
+        }
+        // „Aus“: fast volle Breite, stark gerundet → folgt seitlich der runden Uhr
+        Box(Modifier.align(Alignment.TopCenter).padding(top = w * 0.40f).width(w * 0.95f).height(w * 0.345f)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)).background(cs.primary).clickable(onClick = onOff),
+            contentAlignment = Alignment.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WIcon(Icons.Filled.Close, null, tint = cs.onPrimary, modifier = Modifier.size(w * 0.12f))
+                Spacer(Modifier.width(w * 0.03f))
+                Text(T("Aus"), color = cs.onPrimary, fontSize = sp(0.12f), fontWeight = FontWeight.ExtraBold)
             }
-            if (!isTimer) {
-                Spacer(Modifier.height(w * 0.03f))
-                Box(Modifier.width(w * 0.46f).height(w * 0.11f).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                    .background(cs.surfaceContainerHigh).clickable(onClick = onSnooze), contentAlignment = Alignment.Center) {
-                    Text(T("Schlummern"), color = cs.onSurface, fontSize = sp(0.04f), fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-            }
+        }
+        // „Schlummern“: rot, eigene Kachel, Abstand zum Rand, unten stärker gerundet
+        if (!isTimer) Box(Modifier.align(Alignment.TopCenter).padding(top = w * 0.775f).width(w * 0.57f).height(w * 0.178f)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = w * 0.06f, topEnd = w * 0.06f, bottomStart = w * 0.19f, bottomEnd = w * 0.19f))
+            .background(androidx.compose.ui.graphics.Color(0xFFC9473F)).clickable(onClick = onSnooze),
+            contentAlignment = Alignment.TopCenter) {
+            Text(T("Schlummern"), color = androidx.compose.ui.graphics.Color.White, fontSize = sp(0.048f), fontWeight = FontWeight.ExtraBold,
+                maxLines = 1, modifier = Modifier.padding(top = w * 0.045f))
         }
     }
 }

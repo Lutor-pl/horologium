@@ -29,16 +29,30 @@ object TimerLogic {
     private val _s = MutableStateFlow(TimerState())
     val state: StateFlow<TimerState> = _s
 
-    private fun save(ctx: Context, s: TimerState) {
-        _s.value = s
-        Store.get(ctx).putString("timer", HJson.encodeToString(TimerStateJ.serializer(), TimerStateJ(s.totalMs, s.endAt, s.pausedLeft, s.label)))
+    private var lastAt = 0L
+
+    /** Speichert den Timer und überträgt ihn aufs andere Gerät (Handy ↔ Watch). */
+    private fun save(ctx: Context, s: TimerState, remote: Boolean = false, at: Long = System.currentTimeMillis()) {
+        _s.value = s; lastAt = at
+        val json = HJson.encodeToString(TimerStateJ.serializer(), TimerStateJ(s.totalMs, s.endAt, s.pausedLeft, s.label, at))
+        Store.get(ctx).putString("timer", json)
         Store.get(ctx).putString("timerLabel", s.label)
+        if (!remote) SyncManager.sendTimer(ctx, json)
+    }
+
+    /** Timer-Stand vom anderen Gerät übernehmen (neuerer Stand gewinnt). */
+    fun applyRemote(ctx: Context, json: String) {
+        val t = runCatching { HJson.decodeFromString(TimerStateJ.serializer(), json) }.getOrNull() ?: return
+        if (t.at <= lastAt) return
+        val n = TimerState(t.totalMs, t.endAt, t.pausedLeft, t.label)
+        if (n.running && n.endAt > System.currentTimeMillis()) Scheduler.scheduleTimer(ctx, n.endAt) else Scheduler.cancelTimer(ctx)
+        save(ctx, if (n.running && n.endAt <= System.currentTimeMillis()) n.copy(endAt = 0L) else n, remote = true, at = t.at)
     }
 
     fun restore(ctx: Context) {
         val j = Store.get(ctx).getString("timer") ?: return
         val t = runCatching { HJson.decodeFromString(TimerStateJ.serializer(), j) }.getOrNull() ?: return
-        _s.value = TimerState(t.totalMs, t.endAt, t.pausedLeft, t.label)
+        _s.value = TimerState(t.totalMs, t.endAt, t.pausedLeft, t.label); lastAt = t.at
         if (_s.value.running) {
             if (_s.value.endAt > System.currentTimeMillis()) Scheduler.scheduleTimer(ctx, _s.value.endAt)
             else save(ctx, _s.value.copy(endAt = 0L))
@@ -77,7 +91,7 @@ object TimerLogic {
 }
 
 @kotlinx.serialization.Serializable
-private data class TimerStateJ(val totalMs: Long, val endAt: Long, val pausedLeft: Long, val label: String)
+private data class TimerStateJ(val totalMs: Long, val endAt: Long, val pausedLeft: Long, val label: String, val at: Long = 0L)
 
 /** Stoppuhr (rein lokal, übersteht das Schließen der App). */
 data class StopwatchState(val startedAt: Long = 0L, val accumulated: Long = 0L, val laps: List<Long> = emptyList()) {

@@ -105,6 +105,14 @@ object SyncManager {
         }
     }
 
+    /** Timer-Stand ans andere Gerät senden. */
+    fun sendTimer(ctx: Context, json: String) = scope.launch {
+        runCatching {
+            for (n in Wearable.getNodeClient(ctx).connectedNodes.await())
+                Wearable.getMessageClient(ctx).sendMessage(n.id, Paths.MSG_TIMER, json.toByteArray()).await()
+        }
+    }
+
     /** Handy → Watch: einen übertragenen Ton auf der Watch löschen. */
     fun sendDeleteTone(ctx: Context, fileName: String) = scope.launch {
         runCatching {
@@ -208,6 +216,7 @@ class HoroListenerService : WearableListenerService() {
                 }
             }
             Paths.MSG_PREVIEW -> TonePreview.play(this, String(m.data).ifBlank { null }, seconds = 6)
+            Paths.MSG_TIMER -> TimerLogic.applyRemote(this, String(m.data))
             Paths.MSG_DELETE_TONE -> {
                 val name = String(m.data)
                 if (name.isNotBlank() && !name.contains('/')) runCatching { File(File(filesDir, "tones"), name).delete() }

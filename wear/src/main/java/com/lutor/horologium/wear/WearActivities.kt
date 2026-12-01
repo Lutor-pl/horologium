@@ -4,6 +4,9 @@
  */
 package com.lutor.horologium.wear
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.basicMarquee
 import com.lutor.horologium.shared.T
 import com.lutor.horologium.shared.durText
@@ -89,19 +92,44 @@ class WearRingActivity : ComponentActivity() {
                     LaunchedEffect(Unit) { delay(4000); if (RingService.ringing.value == null) finish() }
                     return@WearTheme
                 }
-                Column(Modifier.fillMaxSize().background(W.bg).padding(horizontal = 20.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(if (s.kind == Scheduler.KIND_TIMER) T("Timer abgelaufen") else s.title, color = W.muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth(0.7f).basicMarquee())
-                    Text(if (s.kind == Scheduler.KIND_TIMER) "0:00" else s.time, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(6.dp))
-                    // Großer, eindeutiger Aus-Knopf
-                    Button(onClick = { RingService.dismiss(this@WearRingActivity) }, modifier = Modifier.fillMaxWidth(0.9f).height(92.dp),
-                        icon = { WIcon(Icons.Filled.Close, null, modifier = Modifier.size(32.dp)) }, label = { Text(T("Aus"), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold) })
-                    if (s.kind != Scheduler.KIND_TIMER) {
-                        Spacer(Modifier.height(8.dp))
-                        Button(onClick = { RingService.snooze(this@WearRingActivity) }, modifier = Modifier.fillMaxWidth(0.56f).height(38.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(),
-                            label = { Text(T("Schlummern"), fontSize = 13.sp, fontWeight = FontWeight.Bold) })
-                    }
+                RingScreen(s.kind == Scheduler.KIND_TIMER, if (s.kind == Scheduler.KIND_TIMER) T("Timer abgelaufen") else s.title,
+                    if (s.kind == Scheduler.KIND_TIMER) "0:00" else s.time,
+                    onOff = { RingService.dismiss(this@WearRingActivity) }, onSnooze = { RingService.snooze(this@WearRingActivity) })
+            }
+        }
+    }
+}
+
+
+/**
+ * Klingel-Bildschirm: alle Größen relativ zur Display-Breite, damit „Aus“ groß ist und
+ * „Schlummern“ trotzdem auf jedem runden oder eckigen Display sichtbar bleibt.
+ */
+@androidx.compose.runtime.Composable
+fun RingScreen(isTimer: Boolean, title: String, time: String, onOff: () -> Unit, onSnooze: () -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(W.bg), contentAlignment = Alignment.Center) {
+        val w = minOf(maxWidth, maxHeight)
+        val d = androidx.compose.ui.platform.LocalDensity.current
+        fun sp(f: Float) = with(d) { (w * f).toSp() }
+        val cs = MaterialTheme.colorScheme
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, color = W.muted, fontSize = sp(0.045f), fontWeight = FontWeight.Bold,
+                maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(0.6f).basicMarquee())
+            Text(time, color = cs.onSurface, fontSize = sp(0.12f), fontWeight = FontWeight.ExtraBold, lineHeight = sp(0.135f))
+            Spacer(Modifier.height(w * 0.03f))
+            Box(Modifier.width(w * 0.72f).height(w * 0.23f).clip(androidx.compose.foundation.shape.RoundedCornerShape(w * 0.07f))
+                .background(cs.primary).clickable(onClick = onOff), contentAlignment = Alignment.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WIcon(Icons.Filled.Close, null, tint = cs.onPrimary, modifier = Modifier.size(w * 0.085f))
+                    Spacer(Modifier.width(w * 0.025f))
+                    Text(T("Aus"), color = cs.onPrimary, fontSize = sp(0.085f), fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            if (!isTimer) {
+                Spacer(Modifier.height(w * 0.03f))
+                Box(Modifier.width(w * 0.46f).height(w * 0.11f).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .background(cs.surfaceContainerHigh).clickable(onClick = onSnooze), contentAlignment = Alignment.Center) {
+                    Text(T("Schlummern"), color = cs.onSurface, fontSize = sp(0.04f), fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }

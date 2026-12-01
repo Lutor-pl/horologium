@@ -169,8 +169,7 @@ Das Skript fragt dich Schritt für Schritt:
 Die Befehle kannst du so kopieren. Ersetze nur:
 - **`DEINE-IP-ADRESSE`** durch die IP-Adresse von der Seite „Debugging über WLAN“ (z. B. die der Uhr),
 - **`PORT`** durch die Zahl hinter dem Doppelpunkt auf derselben Seite,
-- **`KOPPELPORT`** und **`CODE`** durch die Angaben unter „Neues Gerät koppeln“.
-
+- **`KOPPELPORT`** und **`CODE`** durch die Angaben unter „Neues Gerät koppeln“,
 - **`DEIN-ORDNER`** durch den Ordner, in dem die APKs liegen (zum Beispiel `~/Downloads`).
 
 > Tipp: Statt den Ordner abzutippen, kannst du die APK-Datei aus dem Finder ins Terminal ziehen – dann steht der richtige Pfad automatisch da. Leerzeichen im Ordnernamen werden im Terminal mit `\ ` geschrieben.

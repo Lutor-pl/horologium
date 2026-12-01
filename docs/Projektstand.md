@@ -272,3 +272,12 @@ Die Watch-App wurde heute Nachmittag nicht verändert (nur gemeinsame Übersetzu
 | Horologium-Handy.apk | 4818220 |
 | Horologium-Watch.apk | 4821291 |
 | AABs | veraltet – vor dem Play-Upload neu bauen |
+
+## Stromverbrauch der Watch (Version 4821491)
+- Problem: hoher Akkuverbrauch nach dem neuen Timer.
+- Ursachen: Anzeige-Schleifen (Stoppuhr alle 40 ms, Timer alle 100 ms) liefen auch im Hintergrund weiter; der neue Ruhezustand hielt Horologium dauerhaft statt des Zifferblatts auf dem Bildschirm.
+- Lösung: Schleifen nur bei sichtbarer App und hellem Display (Timer 250 ms, Stoppuhr 50 ms); im Ruhezustand bleibt Horologium nur bei laufendem Timer/laufender Stoppuhr sichtbar, sonst `moveTaskToBack` → Zifferblatt. Weltzeit aktualisiert nur sichtbar.
+- Prüfen: `adb -s DEINE-IP-ADRESSE:PORT shell dumpsys batterystats com.lutor.horologium`
+
+## GitHub-Release
+- **Horologium 1.1** (Tag v1.1.0): Handy 4818220, Watch 4821491.

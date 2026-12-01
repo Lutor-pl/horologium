@@ -31,7 +31,7 @@ Entwickelt von **Lutor** · © 2026 Lutor
 - Flacher Ring mit dünnem Rand, drei Knöpfe in gleicher Anordnung
 - Timer: Schnellwahl 1 / 5 / 10 / 15 Min. plus eigene Zeiten; läuft synchron auf Handy und Watch
 - Stoppuhr: Runden als Kacheln, schnellste und langsamste Runde markiert
-- **Watch:** Timer-Auswahl als symmetrische Kacheln (1/5/10/15 Min. + eigene Zeiten), laufender Timer und Stoppuhr mit Lünette 5–60 am Rand, im Ruhezustand nur Minuten in Umrissen
+- **Watch:** Timer-Auswahl als symmetrische Kacheln (1/5/10/15 Min. + eigene Zeiten), laufender Timer und Stoppuhr mit Lünette 5–60 am Rand, im Ruhezustand nur Minuten in Umrissen (nur solange Timer/Stoppuhr laufen – sonst Zifferblatt, spart Akku)
 
 **Schlaf**
 - Schlafziel und Erinnerung 15 / 30 / 45 Min. vor der Schlafenszeit (Handy und Watch)

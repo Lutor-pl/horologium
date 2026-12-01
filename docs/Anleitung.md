@@ -315,6 +315,8 @@ adb -s DEINE-IP-ADRESSE:PORT shell pm disable-user --user 0 com.google.android.d
 ```
 Rückgängig: `adb -s DEINE-IP-ADRESSE:PORT shell pm enable com.google.android.deskclock`
 
+> **Ergebnis:** Nach dem Deaktivieren der Google-Uhr auf der Watch nutzt Gemini automatisch **Horologium**. Sagst du „Stell einen Timer auf 10 Minuten“ oder „Weck mich um 7 Uhr“, landet der Befehl direkt in Horologium. Der Wecker wird mit dem Handy synchronisiert, der Timer läuft auf beiden Geräten. Eine Einstellung dafür gibt es nicht, und du musst auch nichts auswählen.
+
 Heißt die Uhr-App auf deinem Gerät anders, findest du den Paketnamen so:
 ```
 adb -s DEINE-IP-ADRESSE:PORT shell pm list packages | grep -i clock

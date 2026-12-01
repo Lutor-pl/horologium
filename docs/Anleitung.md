@@ -17,6 +17,7 @@ Diese Anleitung erklärt die App, die Installation auf Handy und Uhr per ADB und
 7. [Warum die Freigaben auf der Uhr nötig sind](#7-warum-die-freigaben-auf-der-uhr-nötig-sind)
 8. [Fehlersuche](#8-fehlersuche)
 9. [Updates](#9-updates)
+10. [Sprachbefehle und andere Uhr-Apps](#10-sprachbefehle-und-andere-uhr-apps)
 
 ---
 
@@ -293,3 +294,45 @@ Steht dort `WearRingActivity`, ist der Klingel-Bildschirm von Horologium aktiv.
 - Neue Version installieren: dieselben `install -r`-Befehle wie oben (Abschnitt 6). Wecker, Einstellungen und Freigaben bleiben erhalten.
 - Alle Versionen sind mit demselben Schlüssel signiert (CN=Horologium, O=Lutor, C=DE). Nur deshalb sind Updates ohne Datenverlust möglich.
 - **Wechsel auf die Play-Version:** Google signiert mit einem eigenen Schlüssel. Deshalb die selbst installierte App vorher **einmal deinstallieren**.
+
+---
+
+## 10. Sprachbefehle und andere Uhr-Apps
+
+Horologium nimmt auf Handy und Watch Sprachbefehle von Gemini an: Wecker stellen, Timer starten, Wecker/Timer anzeigen, ausschalten und schlummern. Ein auf der Watch per Sprache gestellter Wecker wird automatisch mit dem Handy synchronisiert, ein Timer läuft auf beiden Geräten.
+
+Es gibt **keine Einstellung „Standard-App für Wecker/Timer“**. Android gibt den Befehl an die App, die ihn annimmt. Sind mehrere Uhr-Apps installiert, landet er womöglich in der falschen. Deshalb die vorinstallierte Uhr-App deaktivieren. **Vorher die Wecker in Horologium übertragen!**
+
+**Handy (Samsung Uhr):**
+```
+adb -d shell pm disable-user --user 0 com.sec.android.app.clockpackage
+```
+Rückgängig: `adb -d shell pm enable com.sec.android.app.clockpackage`
+
+**Watch (Google Uhr auf Pixel Watch / Wear OS):**
+```
+adb -s DEINE-IP-ADRESSE:PORT shell pm disable-user --user 0 com.google.android.deskclock
+```
+Rückgängig: `adb -s DEINE-IP-ADRESSE:PORT shell pm enable com.google.android.deskclock`
+
+Heißt die Uhr-App auf deinem Gerät anders, findest du den Paketnamen so:
+```
+adb -s DEINE-IP-ADRESSE:PORT shell pm list packages | grep -i clock
+```
+
+**Prüfen, welche App den Befehl annimmt:**
+```
+adb -s DEINE-IP-ADRESSE:PORT shell cmd package query-activities -a android.intent.action.SET_TIMER
+adb -s DEINE-IP-ADRESSE:PORT shell cmd package query-activities -a android.intent.action.SET_ALARM
+```
+Richtig ist, wenn nur `com.lutor.horologium` erscheint (auf der Watch `WearVoiceActivity`, am Handy `VoiceActivity`). Beim Handy statt `-s DEINE-IP-ADRESSE:PORT` einfach `-d` schreiben.
+
+| Befehl | Was er bewirkt | Nötig? |
+|---|---|---|
+| `pm disable-user --user 0 …` | Schaltet die vorinstallierte Uhr-App ab. Sie verschwindet aus der App-Liste, bleibt aber auf dem Gerät. | Ja, wenn Gemini sonst die falsche App öffnet. |
+| `pm enable …` | Schaltet sie wieder ein. | Nur zum Rückgängigmachen. |
+| `pm list packages \| grep -i clock` | Zeigt alle Apps mit „clock“ im Namen. | Nur, wenn der Paketname nicht passt. |
+| `cmd package query-activities -a …` | Zeigt, welche App den Befehl annimmt. „No activities found“ heißt: keine App – dann ist eine alte Horologium-Version installiert. | Zur Kontrolle. |
+
+Danach auf der Uhr testen, z. B. „Stell einen Timer auf 1 Minute“.
+

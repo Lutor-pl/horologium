@@ -46,7 +46,7 @@ Entwickelt von **Lutor** · © 2026 Lutor
 - Watch: großer „Aus“-Knopf und rotes „Schlummern“, das dem runden Rand folgt
 - Angepasst an das Galaxy Z Fold 8 (Außen- und Innendisplay) und jedes andere Format
 - Sprache folgt dem Gerät (Deutsch, Englisch, Polnisch, Französisch, Spanisch, Italienisch, Türkisch)
-- **Sprachbefehle**: Gemini/Assistant kann Wecker stellen und Timer starten (`SET_ALARM`, `SET_TIMER`)
+- **Sprachbefehle** auf Handy **und Watch**: Gemini kann Wecker stellen, Timer starten, anzeigen, ausschalten und schlummern (`SET_ALARM`, `SET_TIMER`, `SHOW_ALARMS`, `SHOW_TIMERS`, `DISMISS_*`, `SNOOZE_ALARM`)
 
 ## Installation
 
@@ -87,12 +87,32 @@ adb -s DEINE-IP-ADRESSE:PORT shell dumpsys package com.lutor.horologium | grep v
 ### Updates
 Neue Versionen mit `install -r` über die alte installieren – Wecker, Einstellungen und Freigaben bleiben erhalten (gleicher Paketname `com.lutor.horologium`, gleicher Signierschlüssel, steigende Versionsnummer).
 
-### Andere Wecker-Apps
-Damit Sprachbefehle bei Horologium landen, kannst du in Horologium → Einstellungen → *Andere Wecker-Apps* z. B. die Samsung Uhr öffnen und deaktivieren. Lässt sich eine vorinstallierte App nicht deaktivieren:
+### Andere Uhr-Apps deaktivieren (Sprachbefehle)
+Gemini schickt „Stell einen Wecker“ bzw. „Stell einen Timer“ an die App, die den Befehl annimmt. Damit das immer Horologium ist, die vorinstallierte Uhr-App deaktivieren. **Vorher die Wecker in Horologium übertragen!**
+
+**Handy (Samsung Uhr):**
 ```
 adb -d shell pm disable-user --user 0 com.sec.android.app.clockpackage
 ```
-(Rückgängig: `adb -d shell pm enable com.sec.android.app.clockpackage`). Vorher die Wecker übertragen!
+Rückgängig: `adb -d shell pm enable com.sec.android.app.clockpackage`
+
+**Watch (Google Uhr auf Pixel Watch / Wear OS):**
+```
+adb -s DEINE-IP-ADRESSE:PORT shell pm disable-user --user 0 com.google.android.deskclock
+```
+Rückgängig: `adb -s DEINE-IP-ADRESSE:PORT shell pm enable com.google.android.deskclock`
+
+Heißt die Uhr-App auf deinem Gerät anders, findest du den Paketnamen so:
+```
+adb -s DEINE-IP-ADRESSE:PORT shell pm list packages | grep -i clock
+```
+
+**Prüfen, welche App den Befehl annimmt:**
+```
+adb -s DEINE-IP-ADRESSE:PORT shell cmd package query-activities -a android.intent.action.SET_TIMER
+adb -s DEINE-IP-ADRESSE:PORT shell cmd package query-activities -a android.intent.action.SET_ALARM
+```
+Richtig ist, wenn nur `com.lutor.horologium` erscheint (auf der Watch `WearVoiceActivity`, am Handy `VoiceActivity`). Beim Handy statt `-s DEINE-IP-ADRESSE:PORT` einfach `-d` schreiben.
 
 ## Bauen
 

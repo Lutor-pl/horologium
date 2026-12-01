@@ -322,28 +322,30 @@ Rückgängig: `adb -d shell pm enable com.sec.android.app.clockpackage`
 
 Gemini auf der Watch arbeitet **nur, wenn die Google-Uhr eingeschaltet ist**. Ist sie deaktiviert, antwortet Gemini „Das kann ich nicht, bitte nutze die App“. Ist sie eingeschaltet, gibt es zwei Apps für Timer und Wecker. Gemini fragt dann **„Welche App soll ich verwenden?“** – dort **Horologium** wählen.
 
-So haben wir es zum Laufen gebracht (Watch per ADB verbunden):
+So haben wir es zum Laufen gebracht (Watch per ADB verbunden). **Die Reihenfolge ist wichtig:** Google-Uhr erst ausschalten, dann wieder einschalten, dann Gemini neu starten.
 
-1. Google-Uhr **einschalten** (falls sie deaktiviert ist):
+1. Google-Uhr **ausschalten**:
+   ```
+   adb -s DEINE-IP-ADRESSE:PORT shell pm disable-user --user 0 com.google.android.deskclock
+   ```
+2. Google-Uhr **wieder einschalten**:
    ```
    adb -s DEINE-IP-ADRESSE:PORT shell pm enable com.google.android.deskclock
    ```
-2. **Gemini neu starten**, damit es die Google-Uhr wieder erkennt:
+3. **Gemini neu starten**, damit es die Uhr-Apps neu erkennt:
    ```
    adb -s DEINE-IP-ADRESSE:PORT shell am force-stop com.google.android.wearable.assistant
-   ```
-3. Optional: **Google-Uhr neu starten** (beenden, startet beim nächsten Aufruf neu):
-   ```
-   adb -s DEINE-IP-ADRESSE:PORT shell am force-stop com.google.android.deskclock
    ```
 4. Gemini auf der Watch fragen, z. B. „Stell einen Timer auf 1 Minute“ → bei „Welche App?“ **Horologium** wählen. Genauso bei „Stell einen Wecker auf 7 Uhr“ (Wecker und Timer werden getrennt abgefragt).
 5. Der Wecker landet in Horologium und wird mit dem Handy synchronisiert, der Timer läuft auf beiden Geräten.
 
-> **Wichtig:** Die Google-Uhr auf der Watch **nicht** deaktivieren – sonst stellt Gemini gar keine Timer und Wecker mehr. Alte Wecker in der Google-Uhr ausschalten oder löschen, damit morgens nichts doppelt klingelt.
+Die Google-Uhr bleibt danach **eingeschaltet**.
+
+> **Wichtig:** Die Google-Uhr auf der Watch am Ende **nicht** ausgeschaltet lassen – sonst stellt Gemini gar keine Timer und Wecker mehr. Alte Wecker in der Google-Uhr ausschalten oder löschen, damit morgens nichts doppelt klingelt.
 >
 > **Stoppuhr per Gemini** geht nur mit der Google-Stoppuhr: Für die Stoppuhr gibt es in Android keinen allgemeinen Befehl, den andere Apps annehmen könnten.
 
-**Wie wir darauf gekommen sind:** Zuerst haben wir die Google-Uhr auf der Watch deaktiviert und die Sprachbefehle in Horologium eingebaut. Kurz danach klappte Gemini einmal, nach einem Neustart der Watch aber nicht mehr („kann ich nicht“). Das Protokoll (`logcat`) zeigte: Gemini fragt vorher bei der Google-Uhr nach und bricht ab, wenn sie fehlt. Nachdem wir die Google-Uhr wieder eingeschaltet und Gemini neu gestartet hatten, fragte Gemini nach der App – und mit Horologium funktionierte es.
+**Wie wir darauf gekommen sind:** Zuerst haben wir die Google-Uhr auf der Watch deaktiviert und die Sprachbefehle in Horologium eingebaut. Kurz danach klappte Gemini einmal, nach einem Neustart der Watch aber nicht mehr („kann ich nicht“). Das Protokoll (`logcat`) zeigte: Gemini fragt vorher bei der Google-Uhr nach und bricht ab, wenn sie fehlt. Nachdem wir die Google-Uhr aus- und wieder eingeschaltet und danach Gemini neu gestartet hatten, fragte Gemini nach der App – und mit Horologium funktionierte es.
 
 Zurück auf den alten Zustand (Google-Uhr aus) – **nicht empfohlen**, dann geht Gemini nicht:
 ```
@@ -366,7 +368,6 @@ Am Handy (Samsung Uhr deaktiviert) sollte nur `com.lutor.horologium` (`VoiceActi
 |---|---|---|
 | `pm disable-user --user 0 …` | Schaltet die vorinstallierte Uhr-App ab. Sie verschwindet aus der App-Liste, bleibt aber auf dem Gerät. | Nur am Handy. Auf der Watch nicht – dann geht Gemini nicht. |
 | `am force-stop com.google.android.wearable.assistant` | Beendet Gemini auf der Watch; beim nächsten Aufruf startet es neu und erkennt die Uhr-Apps neu. | Wenn Gemini „kann ich nicht“ sagt. |
-| `am force-stop com.google.android.deskclock` | Beendet die Google-Uhr auf der Watch (startet bei Bedarf neu). | Optional. |
 | `pm enable …` | Schaltet sie wieder ein. | Nur zum Rückgängigmachen. |
 | `pm list packages \| grep -i clock` | Zeigt alle Apps mit „clock“ im Namen. | Nur, wenn der Paketname nicht passt. |
 | `cmd package query-activities -a …` | Zeigt, welche Apps den Befehl annehmen. „No activities found“ heißt: keine App – dann ist eine alte Horologium-Version installiert. | Zur Kontrolle. |

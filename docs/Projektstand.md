@@ -255,7 +255,7 @@ Die Watch-App wurde heute Nachmittag nicht verändert (nur gemeinsame Übersetzu
 ## Gemini auf der Watch – Ergebnis
 - Mit **deaktivierter** Google-Uhr sagt Gemini auf der Watch „kann ich nicht“. Laut `logcat` fragt es vorher den Content-Provider `com.google.android.deskclock.provider` ab und bricht ohne ihn ab.
 - Mit **eingeschalteter** Google-Uhr fragt Gemini „Welche App?“ → Horologium wählen → Timer und Wecker landen in Horologium (Wecker wird synchronisiert).
-- Ablauf: `pm enable com.google.android.deskclock`, dann `am force-stop com.google.android.wearable.assistant` (Gemini neu starten), optional `am force-stop com.google.android.deskclock`.
+- Ablauf (Reihenfolge wichtig): `pm disable-user … com.google.android.deskclock`, dann `pm enable com.google.android.deskclock`, dann `am force-stop com.google.android.wearable.assistant` (Gemini neu starten). Google-Uhr bleibt danach eingeschaltet.
 - Stoppuhr per Gemini geht nur über die Google-Stoppuhr (kein allgemeiner Android-Befehl).
 - Doku (README, Anleitung Abschnitt 10) korrigiert: Google-Uhr auf der Watch **nicht** deaktivieren.
 

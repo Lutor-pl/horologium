@@ -247,3 +247,28 @@ Die Watch-App wurde heute Nachmittag nicht verändert (nur gemeinsame Übersetzu
 | Horologium-Watch.apk | 4820211 |
 | Horologium-Handy.aab | 4818290 |
 | Horologium-Watch.aab | 4818311 (noch ohne Sprachbefehle – vor dem Play-Upload neu bauen) |
+
+---
+
+# Nachtrag 1. Dezember 2026 – später Abend (20:40 Uhr)
+
+## Gemini auf der Watch – Ergebnis
+- Mit **deaktivierter** Google-Uhr sagt Gemini auf der Watch „kann ich nicht“. Laut `logcat` fragt es vorher den Content-Provider `com.google.android.deskclock.provider` ab und bricht ohne ihn ab.
+- Mit **eingeschalteter** Google-Uhr fragt Gemini „Welche App?“ → Horologium wählen → Timer und Wecker landen in Horologium (Wecker wird synchronisiert).
+- Ablauf: `pm enable com.google.android.deskclock`, dann `am force-stop com.google.android.wearable.assistant` (Gemini neu starten), optional `am force-stop com.google.android.deskclock`.
+- Stoppuhr per Gemini geht nur über die Google-Stoppuhr (kein allgemeiner Android-Befehl).
+- Doku (README, Anleitung Abschnitt 10) korrigiert: Google-Uhr auf der Watch **nicht** deaktivieren.
+
+## Watch: Timer und Stoppuhr neu (Version 4821291)
+- Datei `wear/…/WearClocks.kt`.
+- Timer-Auswahl: `TransformingLazyColumn` mit symmetrischen Kacheln (1/5/10/15 Min. + eigene Zeiten, gespeichert unter `wearTimerPresets`, max. 6), Plus-Kachel → Wear-`TimePicker` Std./Min./Sek.
+- Laufend: Lünette 5–60 (wie Google-Stoppuhr), Bogen = Sekunden der laufenden Minute; Reset + Schließen oben, Pause unten. „+1 Min.“ entfällt.
+- Ruhezustand über `AmbientLifecycleObserver`: Timer/Stoppuhr zeigen nur Minuten in Umrissen; andere Seiten werden schwarz mit Uhrzeit.
+- Stoppuhr: dieselbe Lünette, Runde (Fahne) und Reset oben.
+
+## Versionen jetzt
+| Datei | Version |
+|---|---|
+| Horologium-Handy.apk | 4818220 |
+| Horologium-Watch.apk | 4821291 |
+| AABs | veraltet – vor dem Play-Upload neu bauen |

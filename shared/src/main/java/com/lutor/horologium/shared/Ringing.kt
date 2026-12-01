@@ -77,12 +77,6 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         val svc = Intent(ctx, RingService::class.java).putExtra(Scheduler.EXTRA_ID, id).putExtra(Scheduler.EXTRA_KIND, kind)
         androidx.core.content.ContextCompat.startForegroundService(ctx, svc)
-        // Klingel-Bildschirm direkt hier öffnen: Während der Wecker-Übertragung von setAlarmClock erlaubt
-        // Android den Start aus dem Hintergrund (aus dem Dienst heraus wird er blockiert).
-        runCatching {
-            ctx.startActivity(Intent(Scheduler.ACTION_RING_UI).setPackage(ctx.packageName)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
-        }
         // Wiederkehrende Wecker neu planen
         Scheduler.rescheduleAll(ctx)
     }
@@ -122,6 +116,8 @@ class RingService : Service() {
         }
         val id = intent?.getStringExtra(Scheduler.EXTRA_ID) ?: run { stopSelfClean(); return START_NOT_STICKY }
         val kind = intent.getStringExtra(Scheduler.EXTRA_KIND) ?: Scheduler.KIND_ALARM
+        // Doppelter Start (Klingel-Bildschirm + Sicherheits-Signal) – schon am Klingeln, nichts tun
+        if (current.value?.id == id) return START_NOT_STICKY
         Notif.ensure(this)
         val store = Store.get(this)
         val state: RingState

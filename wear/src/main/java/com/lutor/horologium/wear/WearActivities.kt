@@ -58,8 +58,28 @@ import java.time.ZonedDateTime
 
 /** Klingel-Bildschirm auf der Watch, danach ggf. T("Guten Morgen · im Bett verbracht"). */
 class WearRingActivity : ComponentActivity() {
+    /** Vom Wecker direkt geöffnet: Ton und Vibration hier starten (die App ist jetzt im Vordergrund). */
+    private fun startRingFrom(i: Intent?) {
+        val id = i?.getStringExtra(Scheduler.EXTRA_ID) ?: return
+        val kind = i.getStringExtra(Scheduler.EXTRA_KIND) ?: Scheduler.KIND_ALARM
+        if (RingService.ringing.value?.id == id) return
+        if (kind == Scheduler.KIND_ALARM) {
+            val a = Store.get(this).alarm(id)
+            if (a == null || !a.enabled) { finish(); return }
+        }
+        runCatching {
+            androidx.core.content.ContextCompat.startForegroundService(this,
+                Intent(this, RingService::class.java).putExtra(Scheduler.EXTRA_ID, id).putExtra(Scheduler.EXTRA_KIND, kind))
+        }
+        Scheduler.rescheduleAll(this)
+        i.removeExtra(Scheduler.EXTRA_ID)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); startRingFrom(intent) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) startRingFrom(intent)
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {

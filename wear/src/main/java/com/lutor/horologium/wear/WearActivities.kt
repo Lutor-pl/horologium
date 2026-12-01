@@ -4,6 +4,7 @@
  */
 package com.lutor.horologium.wear
 
+import androidx.compose.foundation.basicMarquee
 import com.lutor.horologium.shared.T
 import com.lutor.horologium.shared.durText
 import com.lutor.horologium.shared.clockFormatter
@@ -67,7 +68,7 @@ class WearRingActivity : ComponentActivity() {
                 val s = st
                 if (s == null) { LaunchedEffect(Unit) { finish() }; return@WearTheme }
                 Column(Modifier.fillMaxSize().background(W.bg).padding(horizontal = 20.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(if (s.kind == Scheduler.KIND_TIMER) T("Timer abgelaufen") else s.title, color = W.muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                    Text(if (s.kind == Scheduler.KIND_TIMER) T("Timer abgelaufen") else s.title, color = W.muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth(0.7f).basicMarquee())
                     Text(if (s.kind == Scheduler.KIND_TIMER) "0:00" else s.time, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(6.dp))
                     // Großer, eindeutiger Aus-Knopf

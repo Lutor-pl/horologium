@@ -49,6 +49,7 @@ class WearApp : Application() {
 }
 
 object W {
+    val del = androidx.compose.ui.graphics.Color(0xFFD64545)
     val bg = Color(0xFF0E1220)
     val surf = Color(0xFF171C2E)
     val surf2 = Color(0xFF22304A)

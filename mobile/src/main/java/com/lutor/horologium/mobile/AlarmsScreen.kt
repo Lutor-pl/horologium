@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -105,7 +106,7 @@ fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         val wide = maxWidth > 640.dp
-        Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 24.dp else 16.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 20.dp else 8.dp, vertical = 8.dp)) {
             // Kopfzeile: Überschrift „Wecker“ nur, wenn es noch gar keine Wecker gibt.
             Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
@@ -191,7 +192,7 @@ fun AlarmCard(a: Alarm, unsynced: Boolean, onEnabled: (Boolean) -> Unit, onClick
         Column(Modifier.weight(1f)) {
             // Name über der Uhrzeit
             Text(a.name.ifBlank { T("Wecker") }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = muted,
-                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                maxLines = 1, modifier = Modifier.basicMarquee())   // zu lang → läuft von rechts nach links
             Text(a.timeText, fontSize = 48.sp, lineHeight = 54.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, color = fg)
             if (unsynced) WarnChip(T("Noch nicht synchronisiert"))
             else Row(verticalAlignment = Alignment.CenterVertically) {

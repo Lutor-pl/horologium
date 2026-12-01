@@ -4,6 +4,7 @@
  */
 package com.lutor.horologium.mobile
 
+import androidx.compose.foundation.basicMarquee
 import com.lutor.horologium.shared.T
 import android.app.Activity
 import android.content.Intent
@@ -278,7 +279,7 @@ private fun ToneItem(title: String, selected: Boolean, icon: androidx.compose.ui
             Icon(icon, null, tint = when { accent -> cs.onPrimaryContainer; selected -> cs.onPrimary; else -> cs.onSurfaceVariant }, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(16.dp))
-        Text(title, fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold, color = if (selected) cs.primary else cs.onSurface, modifier = Modifier.weight(1f))
+        Text(title, fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold, color = if (selected) cs.primary else cs.onSurface, maxLines = 1, modifier = Modifier.weight(1f).basicMarquee())
         if (selected) Icon(Icons.Filled.Check, null, tint = cs.primary)
     }
 }

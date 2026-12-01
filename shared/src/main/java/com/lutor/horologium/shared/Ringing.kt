@@ -191,7 +191,7 @@ class RingService : Service() {
                 .setContentIntent(full)
                 .setDeleteIntent(act(ACT_DISMISS, 13))
                 .setLocalOnly(true)
-                .setSilent(true)   // Ton kommt vom Dienst selbst
+                .setOnlyAlertOnce(true)   // erscheint als Karte; Ton/Vibration kommen vom Dienst
                 .addAction(0, T("Aus"), act(ACT_DISMISS, 11))
             if (s.kind != Scheduler.KIND_TIMER) alert.addAction(0, T("Schlummern"), act(ACT_SNOOZE, 12))
             runCatching { NotificationManagerCompat.from(this).notify(Notif.ID_RING_ALERT, alert.build()) }

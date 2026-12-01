@@ -4,6 +4,10 @@
  */
 package com.lutor.horologium.wear
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import com.lutor.horologium.shared.T
 import com.lutor.horologium.shared.clockFormatterPadded
 import com.lutor.horologium.shared.dayLong
@@ -172,6 +176,13 @@ fun Home(go: (String) -> Unit) {
     var busy by remember { mutableStateOf(false) }
     WList {
         item { ListHeader { Text(T("Wecker")) } }
+        // Ohne „Vollbild-Benachrichtigungen“ kann der Klingel-Bildschirm nicht von selbst erscheinen
+        if (android.os.Build.VERSION.SDK_INT >= 34 && !ctx.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) item {
+            Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+                .setData(android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = W.warnBg, contentColor = W.warnFg),
+                label = { Text(T("Vollbild für Wecker erlauben"), maxLines = 2) })
+        }
         if (sync.failed) item {
             Button(onClick = { busy = true; scope.launch { SyncManager.syncNowAndWait(ctx); busy = false } }, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = W.warnBg, contentColor = W.warnFg),
@@ -183,18 +194,20 @@ fun Home(go: (String) -> Unit) {
         }
         items(alarms, key = { it.id }) { a ->
             val unsynced = sync.failed && a.id in sync.pendingAlarmIds
-            SplitSwitchButton(
-                checked = a.enabled,
-                onCheckedChange = { store.setEnabled(a.id, it) },
-                toggleContentDescription = T("Wecker %s an oder aus", a.timeText),
-                onContainerClick = { go("detail/${a.id}") },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(a.timeText, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold) },
-                secondaryLabel = {
-                    if (unsynced) Text(T("Noch nicht synchronisiert"), color = W.warnFg)
-                    else Text((if (a.name.isNotBlank()) a.name + " · " else "") + Scheduler.daysText(a.days))
-                },
-            )
+            SwipeDelete(onDelete = { store.delete(a.id) }) {
+                SplitSwitchButton(
+                    checked = a.enabled,
+                    onCheckedChange = { store.setEnabled(a.id, it) },
+                    toggleContentDescription = T("Wecker %s an oder aus", a.timeText),
+                    onContainerClick = { go("detail/${a.id}") },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(a.timeText, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold) },
+                    secondaryLabel = {
+                        if (unsynced) Text(T("Noch nicht synchronisiert"), color = W.warnFg)
+                        else Text((if (a.name.isNotBlank()) a.name + " · " else "") + Scheduler.daysText(a.days))
+                    },
+                )
+            }
         }
         item { Spacer(Modifier.height(6.dp)) }
         item { NavButton(Icons.Outlined.Public, T("Weltzeit")) { go("world") } }
@@ -402,3 +415,31 @@ fun StopwatchW() {
 }
 
 @Suppress("unused") private val unusedAlarmIcon = Icons.Outlined.Alarm
+
+
+/** Zur Seite wischen (links oder rechts) löscht den Wecker – auch auf der Watch. */
+@Composable
+fun SwipeDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val offset = remember { androidx.compose.animation.core.Animatable(0f) }
+    var width by remember { mutableStateOf(1) }
+    Box(Modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
+        if (offset.value != 0f) Box(Modifier.matchParentSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(W.del),
+            contentAlignment = if (offset.value > 0) Alignment.CenterStart else Alignment.CenterEnd) {
+            Icon(Icons.Outlined.Delete, T("Wecker löschen"), tint = Color.White, modifier = Modifier.padding(horizontal = 18.dp))
+        }
+        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(offset.value.toInt(), 0) }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        scope.launch {
+                            if (kotlin.math.abs(offset.value) > width * 0.4f) {
+                                offset.animateTo(if (offset.value > 0) width.toFloat() else -width.toFloat()); onDelete(); offset.snapTo(0f)
+                            } else offset.animateTo(0f)
+                        }
+                    },
+                    onDragCancel = { scope.launch { offset.animateTo(0f) } },
+                ) { change, drag -> change.consume(); scope.launch { offset.snapTo(offset.value + drag) } }
+            }) { content() }
+    }
+}

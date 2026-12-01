@@ -130,6 +130,12 @@ class WearMainActivity : ComponentActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         Thread({ runCatching { Tones.publishLocal(applicationContext) } }, "horo-tones").start()
         openTab.value = intent?.getStringExtra("open")
+        // Ruhezustand (Display gedimmt): Timer und Stoppuhr bleiben sichtbar, nur mit Minuten und Umrissen
+        lifecycle.addObserver(androidx.wear.ambient.AmbientLifecycleObserver(this, object : androidx.wear.ambient.AmbientLifecycleObserver.AmbientLifecycleCallback {
+            override fun onEnterAmbient(ambientDetails: androidx.wear.ambient.AmbientLifecycleObserver.AmbientDetails) { Ambient.on.value = true }
+            override fun onUpdateAmbient() { Ambient.tick.intValue++ }
+            override fun onExitAmbient() { Ambient.on.value = false }
+        }))
         setContent { WearTheme { WearNav() } }
     }
 
@@ -156,8 +162,15 @@ fun WearNav() {
             composable("saved/{id}") { b -> Saved(b.arguments?.getString("id") ?: "") { nav.popBackStack("home", false) } }
             composable("tone") { ToneVib() }
             composable("world") { World() }
-            composable("timer") { TimerW() }
+            composable("timer") { TimerW(onCustom = { nav.navigate("timerTime") }) }
+            composable("timerTime") { TimerCustomTime { nav.popBackStack() } }
             composable("stopwatch") { StopwatchW() }
+        }
+    }
+    // Ruhezustand: Seiten ohne eigene Ruhe-Ansicht werden schwarz (nur Uhrzeit) – schont Akku und Display
+    if (Ambient.on.value && !Ambient.handled.value) {
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black), contentAlignment = Alignment.Center) {
+            Text(java.time.LocalTime.now().format(com.lutor.horologium.shared.clockFormatter()), color = W.muted, fontSize = 34.sp)
         }
     }
     // Sprachbefehl „Timer …“ / „Timer anzeigen“ öffnet direkt den Timer
@@ -383,63 +396,6 @@ fun World() {
             }
         }
         if (cities.cities.isEmpty()) item { Text(T("Städte fügst du am Handy hinzu."), color = W.muted, textAlign = TextAlign.Center) }
-    }
-}
-
-@Composable
-fun TimerW() {
-    val ctx = LocalContext.current
-    val s by TimerLogic.state.collectAsStateWithLifecycle()
-    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(s.running) { while (s.running) { tick = System.currentTimeMillis(); delay(250) } }
-    val left = s.left(tick)
-    val frac = (left.toFloat() / s.totalMs.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val acc = MaterialTheme.colorScheme.primary
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().padding(6.dp)) {
-            val st = Stroke(10.dp.toPx(), cap = StrokeCap.Round)
-            drawArc(Color(0xFF252B40), 0f, 360f, false, style = st)
-            drawArc(acc, -90f, 360f * frac, false, style = st)
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(s.label, color = W.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(fmtTimer(left), fontSize = 46.sp, fontWeight = FontWeight.ExtraBold)
-            Text(T("von %s", fmtTimer(s.totalMs)), color = W.muted, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!s.running && !s.paused) {
-                    Button(onClick = { TimerLogic.setTotal(ctx, (s.totalMs - 60_000L).coerceAtLeast(60_000L)) }, colors = ButtonDefaults.filledTonalButtonColors(), label = { Text("−1") })
-                    Button(onClick = { TimerLogic.setTotal(ctx, s.totalMs + 60_000L) }, colors = ButtonDefaults.filledTonalButtonColors(), label = { Text("+1") })
-                } else Button(onClick = { TimerLogic.addMinute(ctx) }, colors = ButtonDefaults.filledTonalButtonColors(), label = { Text(T("+1 Min.")) })
-                Button(onClick = { if (s.running) TimerLogic.pause(ctx) else TimerLogic.start(ctx) },
-                    icon = { Icon(if (s.running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (s.running) T("Pause") else T("Start")) }, label = {})
-            }
-            if (s.running || s.paused) Button(onClick = { TimerLogic.reset(ctx) }, colors = ButtonDefaults.childButtonColors(), label = { Text(T("Reset")) })
-        }
-    }
-}
-
-@Composable
-fun StopwatchW() {
-    val ctx = LocalContext.current
-    LaunchedEffect(Unit) { StopwatchLogic.load(ctx) }
-    val s by StopwatchLogic.state.collectAsStateWithLifecycle()
-    var tick by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(s.running) { while (s.running) { tick = android.os.SystemClock.elapsedRealtime(); delay(100) } }
-    val el = s.elapsed(if (s.running) tick else android.os.SystemClock.elapsedRealtime())
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(T("Stoppuhr"), color = W.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text(StopwatchLogic.fmt(el), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-        if (s.laps.isNotEmpty()) {
-            val last = s.laps.last() - (s.laps.getOrNull(s.laps.size - 2) ?: 0L)
-            Text(T("Runde %d", s.laps.size) + " · " + StopwatchLogic.fmt(last), color = W.muted, fontSize = 12.sp)
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { if (s.running) StopwatchLogic.lap(ctx) else StopwatchLogic.reset(ctx) }, colors = ButtonDefaults.filledTonalButtonColors(),
-                label = { Text(if (s.running || el == 0L) T("Runde") else T("Reset")) })
-            Button(onClick = { StopwatchLogic.toggle(ctx) }, label = { Text(if (s.running) T("Pause") else T("Start")) })
-        }
     }
 }
 

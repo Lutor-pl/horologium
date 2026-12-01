@@ -84,6 +84,10 @@ import kotlinx.coroutines.delay
 
 /** Breite für Ring, Knöpfe und Kacheln – Timer und Stoppuhr sind gleich breit aufgebaut. */
 private val ClockMaxWidth = 460.dp
+/** Flacher, kleiner Ring und schmale Kacheln (Schnellwahl und Runden gleich breit und gleich hoch). */
+private val RingWidth = 260.dp
+private val TileWidth = 320.dp
+private val TileHeight = 48.dp
 
 /**
  * Langgezogener Ring wie die Knöpfe (gerade Seiten, runde Enden). Der Fortschritt beginnt oben in der Mitte
@@ -92,9 +96,9 @@ private val ClockMaxWidth = 460.dp
 @Composable
 fun StadiumRing(frac: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val ring = cs.primary; val track = cs.surfaceContainerHighest
-    Box(modifier.fillMaxWidth().widthIn(max = ClockMaxWidth).aspectRatio(1.62f), contentAlignment = Alignment.Center) {
+    Box(modifier.widthIn(max = RingWidth).fillMaxWidth().aspectRatio(2.2f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val sw = 16.dp.toPx(); val h = size.height - sw; val r = h / 2
+            val sw = 6.dp.toPx(); val h = size.height - sw; val r = h / 2
             val l = sw / 2; val t = sw / 2; val rr = size.width - sw / 2; val bb = size.height - sw / 2
             val x0 = l + r; val x1 = rr - r; val mid = size.width / 2
             val path = androidx.compose.ui.graphics.Path().apply {
@@ -131,7 +135,7 @@ private fun ClockButtons(left: String, leftEnabled: Boolean, onLeft: () -> Unit,
 
 @Composable
 private fun BlueLabel(t: String) = Text(t, color = cs.primary, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-    modifier = Modifier.fillMaxWidth().widthIn(max = ClockMaxWidth).padding(start = 14.dp))
+    modifier = Modifier.widthIn(max = TileWidth).fillMaxWidth().padding(start = 14.dp))
 
 // ------------------------------------------------------------------ Timer
 
@@ -151,9 +155,9 @@ fun TimerScreen() {
         ScreenTitle(T("Timer"), Modifier.fillMaxWidth().padding(start = 8.dp))
         StadiumRing(frac, Modifier.clip(RoundedCornerShape(50)).clickable(enabled = !s.running, role = Role.Button) { edit = true }) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (s.label.isNotBlank()) Text(s.label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
-                Text(fmtTimer(left), fontSize = 60.sp, fontWeight = FontWeight.ExtraBold)
-                Text(T("von %s", fmtTimer(s.totalMs)), fontSize = 13.sp, color = cs.onSurfaceVariant)
+                if (s.label.isNotBlank()) Text(s.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
+                Text(fmtTimer(left), fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold)
+                Text(T("von %s", fmtTimer(s.totalMs)), fontSize = 12.sp, color = cs.onSurfaceVariant)
             }
         }
         ClockButtons(T("+1 Min."), true, { TimerLogic.addMinute(ctx) }, s.running, { if (s.running) TimerLogic.pause(ctx) else TimerLogic.start(ctx) },
@@ -166,24 +170,24 @@ fun TimerScreen() {
         val presets: List<Pair<Long, Boolean>> = listOf(1L, 5L, 10L, 15L).map { it * 60_000L to false } + custom.map { it to true }
         BlueLabel(T("Schnellwahl"))
         val rows = (presets.map { it as Pair<Long, Boolean>? } + listOf(null)).chunked(2)
-        Column(Modifier.fillMaxWidth().widthIn(max = ClockMaxWidth).padding(top = 0.dp), verticalArrangement = Arrangement.spacedBy(TileGap)) {
+        Column(Modifier.widthIn(max = TileWidth).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TileGap)) {
             rows.forEachIndexed { ri, row -> Row(horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 val shape = groupShape(ri, rows.size)
                 for (p in row) {
                     if (p == null) {
                         // Plus-Kachel: eigene Zeit eintragen
-                        Box(Modifier.weight(1f).height(76.dp).clip(shape).border(2.dp, cs.outlineVariant, shape)
+                        Box(Modifier.weight(1f).height(TileHeight).clip(shape).border(2.dp, cs.outlineVariant, shape)
                             .clickable(enabled = !s.running) { addPreset = true }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Add, T("Eigene Zeit"), Modifier.size(30.dp), tint = cs.primary)
+                            Icon(Icons.Filled.Add, T("Eigene Zeit"), Modifier.size(24.dp), tint = cs.primary)
                         }
                     } else {
                         val (ms, isCustom) = p
                         val sel = !s.running && s.totalMs == ms && !s.paused
-                        Box(Modifier.weight(1f).height(76.dp).clip(shape)
+                        Box(Modifier.weight(1f).height(TileHeight).clip(shape)
                             .background(if (sel) cs.primaryContainer else cs.surfaceContainer)
                             .combinedClickable(enabled = !s.running, onLongClick = { if (isCustom) removePreset = ms }) { TimerLogic.setTotal(ctx, ms) },
                             contentAlignment = Alignment.Center) {
-                            Text(presetText(ms), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                            Text(presetText(ms), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
                                 color = if (s.running) cs.onSurfaceVariant.copy(alpha = 0.5f) else if (sel) cs.onPrimaryContainer else cs.onSurface)
                         }
                     }
@@ -225,12 +229,12 @@ fun StopwatchScreen() {
         StadiumRing((el % 60_000L) / 60_000f) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (laps.isNotEmpty()) Text(T("Runde %d", laps.size + 1) + " · " + StopwatchLogic.fmt(el - s.laps.last()),
-                    fontSize = 14.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
                 Text(buildAnnotatedString {
                     append(txt.substringBeforeLast(","))
-                    withStyle(SpanStyle(fontSize = 38.sp)) { append("," + txt.substringAfterLast(",")) }
-                }, fontSize = 60.sp, fontWeight = FontWeight.ExtraBold)
-                Text(if (txt.count { it == ':' } > 1) T("Stunden · Minuten · Sekunden") else T("Minuten · Sekunden"), fontSize = 13.sp, color = cs.onSurfaceVariant)
+                    withStyle(SpanStyle(fontSize = 24.sp)) { append("," + txt.substringAfterLast(",")) }
+                }, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (txt.count { it == ':' } > 1) T("Stunden · Minuten · Sekunden") else T("Minuten · Sekunden"), fontSize = 12.sp, color = cs.onSurfaceVariant)
             }
         }
         ClockButtons(T("Runde"), s.running, { StopwatchLogic.lap(ctx) }, s.running, { StopwatchLogic.toggle(ctx) },
@@ -241,11 +245,11 @@ fun StopwatchScreen() {
             val slowest = if (laps.size >= 2) laps.indices.maxBy { laps[it] } else -1
             val (okBg, okFg) = okColors(); val (wBg, wFg) = warnColors()
             // Gleiche Breite wie die Timer-Kacheln, neueste Runde oben
-            Column(Modifier.fillMaxWidth().widthIn(max = ClockMaxWidth), verticalArrangement = Arrangement.spacedBy(TileGap)) {
+            Column(Modifier.widthIn(max = TileWidth).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TileGap)) {
                 val order = laps.indices.reversed().toList()
                 order.forEachIndexed { pos, i ->
-                    Row(Modifier.tile(groupShape(pos, order.size), cs.surfaceContainer).height(62.dp).padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(T("Runde %d", i + 1), color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Row(Modifier.tile(groupShape(pos, order.size), cs.surfaceContainer).height(TileHeight).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(T("Runde %d", i + 1), color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f))
                         if (i == fastest || i == slowest) {
                             val fast = i == fastest
                             Text(if (fast) T("Schnellste") else T("Langsamste"), fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -253,7 +257,7 @@ fun StopwatchScreen() {
                                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (fast) okBg else wBg).padding(horizontal = 8.dp, vertical = 3.dp))
                             Spacer(Modifier.width(12.dp))
                         }
-                        Text(StopwatchLogic.fmt(laps[i]), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text(StopwatchLogic.fmt(laps[i]), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
                 }
             }

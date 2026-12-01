@@ -59,7 +59,7 @@ class RingActivity : ComponentActivity() {
         setContent {
             HoroTheme {
                 val st by RingService.ringing.collectAsStateWithLifecycle()
-                LaunchedEffect(st) { if (st == null) finish() }
+                LaunchedEffect(st) { if (st == null) { kotlinx.coroutines.delay(4000); if (RingService.ringing.value == null) finish() } }
                 val s = st ?: return@HoroTheme
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

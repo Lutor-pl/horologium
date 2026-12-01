@@ -66,7 +66,11 @@ class WearRingActivity : ComponentActivity() {
             WearTheme {
                 val st by RingService.ringing.collectAsStateWithLifecycle()
                 val s = st
-                if (s == null) { LaunchedEffect(Unit) { finish() }; return@WearTheme }
+                if (s == null) {
+                    // Dienst startet evtl. gerade erst – kurz warten, bevor geschlossen wird
+                    LaunchedEffect(Unit) { delay(4000); if (RingService.ringing.value == null) finish() }
+                    return@WearTheme
+                }
                 Column(Modifier.fillMaxSize().background(W.bg).padding(horizontal = 20.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text(if (s.kind == Scheduler.KIND_TIMER) T("Timer abgelaufen") else s.title, color = W.muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth(0.7f).basicMarquee())
                     Text(if (s.kind == Scheduler.KIND_TIMER) "0:00" else s.time, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)

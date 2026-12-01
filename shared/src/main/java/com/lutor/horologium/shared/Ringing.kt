@@ -77,6 +77,12 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         val svc = Intent(ctx, RingService::class.java).putExtra(Scheduler.EXTRA_ID, id).putExtra(Scheduler.EXTRA_KIND, kind)
         androidx.core.content.ContextCompat.startForegroundService(ctx, svc)
+        // Klingel-Bildschirm direkt hier öffnen: Während der Wecker-Übertragung von setAlarmClock erlaubt
+        // Android den Start aus dem Hintergrund (aus dem Dienst heraus wird er blockiert).
+        runCatching {
+            ctx.startActivity(Intent(Scheduler.ACTION_RING_UI).setPackage(ctx.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
+        }
         // Wiederkehrende Wecker neu planen
         Scheduler.rescheduleAll(ctx)
     }

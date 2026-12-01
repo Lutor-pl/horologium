@@ -226,3 +226,24 @@ Die Watch-App wurde heute Nachmittag nicht verändert (nur gemeinsame Übersetzu
 - Neues Bearbeiten-Fenster und Ring-Größe auf dem Fold 8 testen (Schrift nicht auf der Linie).
 - Optional: automatischen Build auf GitHub abschalten oder Secrets eintragen.
 - Test auf anderen Uhren (z. B. Samsung Galaxy Watch).
+
+---
+
+# Nachtrag 1. Dezember 2026 – Abend (18:40 Uhr)
+
+## Sprachbefehle auf der Watch
+- Problem: `query-activities -a android.intent.action.SET_TIMER` auf der Watch → „No activities found“. Die Google-Uhr war deaktiviert, und die Watch-App hatte keine Intent-Filter. Gemini konnte deshalb keinen Timer stellen.
+- Lösung: neue `WearVoiceActivity` in der Watch-App (Datei `wear/…/WearVoice.kt`) mit `SET_ALARM`, `SET_TIMER`, `SHOW_ALARMS`, `SHOW_TIMERS`, `DISMISS_ALARM`, `DISMISS_TIMER`, `SNOOZE_ALARM`. Gleiche Logik wie am Handy (`VoiceActivity`).
+  - Wecker per Sprache → gespeichert, geplant, mit dem Handy synchronisiert.
+  - Timer per Sprache → startet sofort, läuft synchron auf dem Handy.
+- Watch-Version **4820211** installiert; Prüfbefehl zeigt jetzt `com.lutor.horologium.wear.WearVoiceActivity`.
+- Google-Uhr auf der Watch deaktivieren: `adb -s DEINE-IP-ADRESSE:PORT shell pm disable-user --user 0 com.google.android.deskclock` (rückgängig mit `pm enable`).
+- Doku: README und `docs/Anleitung.md` Abschnitt 10.
+
+## Versionen jetzt
+| Datei | Version |
+|---|---|
+| Horologium-Handy.apk | 4818220 |
+| Horologium-Watch.apk | 4820211 |
+| Horologium-Handy.aab | 4818290 |
+| Horologium-Watch.aab | 4818311 (noch ohne Sprachbefehle – vor dem Play-Upload neu bauen) |

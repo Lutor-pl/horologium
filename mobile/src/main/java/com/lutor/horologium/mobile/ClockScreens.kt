@@ -96,7 +96,7 @@ private val TileHeight = 48.dp
 @Composable
 fun StadiumRing(frac: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val ring = cs.primary; val track = cs.surfaceContainerHighest
-    Box(modifier.widthIn(max = RingWidth).fillMaxWidth().aspectRatio(2.2f), contentAlignment = Alignment.Center) {
+    Box(modifier.widthIn(max = RingWidth).fillMaxWidth().aspectRatio(1.75f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val sw = 6.dp.toPx(); val h = size.height - sw; val r = h / 2
             val l = sw / 2; val t = sw / 2; val rr = size.width - sw / 2; val bb = size.height - sw / 2
@@ -117,7 +117,7 @@ fun StadiumRing(frac: Float, modifier: Modifier = Modifier, content: @Composable
                 drawPath(seg, ring, style = st)
             }
         }
-        content()
+        Box(Modifier.padding(horizontal = 24.dp, vertical = 14.dp), contentAlignment = Alignment.Center) { content() }
     }
 }
 

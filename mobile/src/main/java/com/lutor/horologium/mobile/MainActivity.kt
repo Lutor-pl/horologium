@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -130,9 +131,10 @@ fun HoroRoot(open: String?, dynamic: Boolean, setDynamic: (Boolean) -> Unit) {
                         Tab.TIMER -> Icons.Outlined.HourglassEmpty
                         Tab.STOPPUHR -> Icons.Outlined.Timer
                         Tab.SCHLAF -> Icons.Outlined.Bedtime
-                    }, null)
+                    }, t.label, modifier = Modifier.size(30.dp))   // ohne Beschriftung, dafür größere Symbole
                 },
-                label = { Text(t.label) },
+                label = null,
+                alwaysShowLabel = false,
             )
         },
     ) {

@@ -111,7 +111,7 @@ fun AlarmsScreen(onEdit: (String?) -> Unit, onSettings: () -> Unit) {
                 Box(Modifier.weight(1f)) {
                     when {
                         alarms.isEmpty() -> ScreenTitle(T("Wecker"))
-                        next != null -> Text(T("Nächster Wecker in %s", durText(java.time.Duration.between(now, next.second).toMinutes().coerceAtLeast(0) + 1)),
+                        next != null -> Text(T("Wecker in %s", durText(java.time.Duration.between(now, next.second).toMinutes().coerceAtLeast(0) + 1)),
                             color = signalOrange(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         else -> Text(T("Kein Wecker aktiv"), color = cs.onSurfaceVariant, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
@@ -183,27 +183,29 @@ fun AlarmCard(a: Alarm, unsynced: Boolean, onEnabled: (Boolean) -> Unit, onClick
     val bg = if (on) cs.primaryContainer else cs.surfaceContainer
     val fg = if (on) cs.onPrimaryContainer else cs.onSurface
     val muted = if (on) cs.onPrimaryContainer.copy(alpha = 0.8f) else cs.onSurfaceVariant
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(bg).clickable(onClick = onClick)
-            .padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(bg).clickable(onClick = onClick)
+            .padding(start = 18.dp, end = 12.dp, top = 6.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(a.name.ifBlank { Scheduler.daysText(a.days) }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = muted)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(a.timeText, fontSize = 44.sp, lineHeight = 50.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, color = fg, modifier = Modifier.weight(1f))
-            Switch(checked = on, onCheckedChange = onEnabled)
-        }
-        if (unsynced) WarnChip(T("Noch nicht synchronisiert"))
-        else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (d in 1..7) {
-                val act = d in a.days
-                Box(Modifier.size(22.dp).clip(CircleShape).background(
-                    if (act) (if (on) cs.onPrimaryContainer else cs.primary) else (if (on) cs.onPrimaryContainer.copy(alpha = 0.12f) else cs.surfaceContainerHighest)),
-                    contentAlignment = Alignment.Center) {
-                    Text(Scheduler.dayShort(d).take(1), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                        color = if (act) (if (on) cs.primaryContainer else cs.onPrimary) else muted)
+        Column(Modifier.weight(1f)) {
+            Text(a.timeText, fontSize = 40.sp, lineHeight = 46.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium, color = fg)
+            if (unsynced) WarnChip(T("Noch nicht synchronisiert"))
+            else Row(verticalAlignment = Alignment.CenterVertically) {
+                if (a.days.isEmpty()) Text(T("Einmalig"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = muted)
+                else Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for (d in 1..7) {
+                        val act = d in a.days
+                        DayDot(Scheduler.dayShort(d).take(1), 22,
+                            bg = if (act) (if (on) cs.onPrimaryContainer else cs.primary) else (if (on) cs.onPrimaryContainer.copy(alpha = 0.12f) else cs.surfaceContainerHighest),
+                            fg = if (act) (if (on) cs.primaryContainer else cs.onPrimary) else muted)
+                    }
                 }
+                // Name rechts neben den Tagen (spart eine Zeile)
+                if (a.name.isNotBlank()) Text(" · " + a.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = muted,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
             }
-            if (a.days.isEmpty()) Text(T("Einmalig"), fontSize = 12.sp, color = muted, modifier = Modifier.padding(start = 2.dp))
         }
+        Switch(checked = on, onCheckedChange = onEnabled)
     }
 }

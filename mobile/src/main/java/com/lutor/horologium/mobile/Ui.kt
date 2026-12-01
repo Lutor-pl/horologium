@@ -84,7 +84,7 @@ fun DayPills(days: Set<Int>, size: Int = 30, onToggle: ((Int) -> Unit)? = null, 
                 Modifier.size(size.dp).clip(CircleShape).background(if (on) onColor else offColor)
                     .then(if (onToggle != null) Modifier.clickable(role = Role.Checkbox) { onToggle(d) } else Modifier),
                 contentAlignment = Alignment.Center,
-            ) { Text(com.lutor.horologium.shared.Scheduler.dayShort(d), color = if (on) onText else offText, fontSize = (size * 0.4f).sp, fontWeight = FontWeight.Bold) }
+            ) { CenteredLetter(com.lutor.horologium.shared.Scheduler.dayShort(d).take(if (size >= 40) 1 else 2), if (on) onText else offText, (size * 0.42f)) }
         }
     }
 }
@@ -125,3 +125,22 @@ fun WarnChip(text: String) {
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.headlineSmall)
+
+
+/** Buchstabe exakt mittig im Kreis – ohne die zusätzlichen Schrift-Abstände oben/unten. */
+@Composable
+fun CenteredLetter(t: String, color: Color, sizeSp: Float) {
+    Text(t, color = color, fontSize = sizeSp.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        style = androidx.compose.ui.text.TextStyle(
+            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+            lineHeight = sizeSp.sp,
+            lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                androidx.compose.ui.text.style.LineHeightStyle.Trim.Both)))
+}
+
+/** Kleiner Tag-Kreis mit zentriertem Buchstaben. */
+@Composable
+fun DayDot(letter: String, size: Int, bg: Color, fg: Color) {
+    Box(Modifier.size(size.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) { CenteredLetter(letter, fg, size * 0.5f) }
+}

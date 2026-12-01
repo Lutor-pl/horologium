@@ -53,6 +53,8 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.heightIn
@@ -105,7 +107,7 @@ import com.lutor.horologium.shared.TonePreview
 import com.lutor.horologium.shared.Vib
 import kotlinx.coroutines.launch
 
-private enum class Sub { NONE, TONE, WATCH_TONE }
+private enum class Sub { NONE, TONE, WATCH_TONE, VOLUME }
 
 private val AlarmSaver = androidx.compose.runtime.saveable.Saver<Alarm, String>(
     save = { HJson.encodeToString(Alarm.serializer(), it) },
@@ -155,6 +157,7 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
     when (sub) {
         Sub.TONE -> { BackHandler { sub = Sub.NONE }; PhoneToneScreen(a, { a = it }) { sub = Sub.NONE }; return }
         Sub.WATCH_TONE -> { BackHandler { sub = Sub.NONE }; WatchToneScreen(a, { a = it }) { sub = Sub.NONE }; return }
+        Sub.VOLUME -> { BackHandler { sub = Sub.NONE }; VolumeScreen(a, { a = it }) { sub = Sub.NONE }; return }
         Sub.NONE -> {}
     }
 
@@ -191,10 +194,11 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
             fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
         Card(pad = PaddingValues(0.dp)) {
             Column {
-                IconRow(Icons.AutoMirrored.Outlined.Label, T("Name des Weckers"), a.name.ifBlank { T("Wecker") }) { editName = true }
+                IconRow(Icons.AutoMirrored.Outlined.Label, T("Name"), a.name.ifBlank { T("Wecker") }) { editName = true }
                 RowDivider()
-                IconRow(Icons.Outlined.Notifications, T("Ton"), a.phoneToneTitle ?: T("Systemton"),
-                    sub = (if (a.ascending) T("ansteigend") + " · " else "") + "${a.volume} %") { sub = Sub.TONE }
+                IconRow(Icons.Outlined.Notifications, T("Ton"), a.phoneToneTitle ?: T("Standard")) { sub = Sub.TONE }
+                RowDivider()
+                IconRow(Icons.AutoMirrored.Outlined.VolumeUp, T("Lautstärke"), "${a.volume} %") { sub = Sub.VOLUME }
                 RowDivider()
                 IconRow(Icons.Outlined.Vibration, T("Vibration"), Vib.label(a.vibration)) { a = a.copy(vibration = (a.vibration + 1) % 3) }
                 RowDivider()
@@ -202,9 +206,7 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
                     val opts = listOf(5, 9, 10, 15); a = a.copy(snoozeMinutes = opts[(opts.indexOf(a.snoozeMinutes) + 1) % opts.size])
                 }
                 RowDivider()
-                IconRow(Icons.Outlined.Watch, T("Pixel Watch"),
-                    if (a.watchSameAsPhone) T("Wie am Handy (%s)", a.phoneToneTitle ?: T("Systemton")) else a.watchToneTitle ?: T("Standard-Weckton"),
-                    sub = if (a.watchRing) T("Ton + Vibration (%s)", Vib.label(a.watchVibration)) else T("Nur Vibration (%s)", Vib.label(a.watchVibration))) { sub = Sub.WATCH_TONE }
+                IconRow(Icons.Outlined.Watch, T("Watch"), "") { sub = Sub.WATCH_TONE }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -245,6 +247,24 @@ fun EditorScreen(id: String?, onClose: () -> Unit) {
     if (savedSheet) SyncFailedSheet(a, onDone = { savedSheet = false; onClose() })
 }
 
+/** Untermenü „Lautstärke“: ansteigend und Lautstärke-Regler. */
+@Composable
+private fun VolumeScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    DisposableEffect(Unit) { onDispose { TonePreview.stop() } }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SubHeader(T("Lautstärke"), onBack)
+        Card(pad = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+            Column {
+                SettingRow(T("Ansteigend"), T("Startet leise, wird in 30 Sek. laut"), trailing = { Switch(a.ascending, { onChange(a.copy(ascending = it)) }) })
+                Text(T("Lautstärke") + " · ${a.volume} %", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                Slider(value = a.volume / 100f, onValueChange = { onChange(a.copy(volume = (it * 100).toInt())) },
+                    onValueChangeFinished = { preview(ctx, a.phoneTone, a.volume) }, valueRange = 0.1f..1f)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ToneSection(t: String) = Text(t, color = cs.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 2.dp))
 
@@ -266,14 +286,15 @@ private fun ToneItem(title: String, selected: Boolean, icon: androidx.compose.ui
 /** Einstellungszeile mit Symbol; lange Werte brechen um und die Zeile wird höher. */
 @Composable
 private fun IconRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, sub: String? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp).heightIn(min = 28.dp),
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 11.dp).heightIn(min = 26.dp),
         verticalAlignment = Alignment.Top) {
         Icon(icon, null, tint = cs.onSurfaceVariant, modifier = Modifier.padding(top = 1.dp).size(24.dp))
         Spacer(Modifier.width(16.dp))
-        Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(top = 1.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1.1f), horizontalAlignment = Alignment.End) {
-            Text(value, fontSize = 16.sp, textAlign = TextAlign.End, color = cs.onSurface)
+        Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 1.dp))
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            if (value.isNotEmpty()) Text(value, fontSize = 15.sp, textAlign = TextAlign.End, color = cs.onSurfaceVariant)
+            else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cs.onSurfaceVariant)
             if (!sub.isNullOrBlank()) Text(sub, fontSize = 13.sp, textAlign = TextAlign.End, color = cs.onSurfaceVariant)
         }
     }
@@ -431,13 +452,6 @@ fun PhoneToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
         }
         if (pt != null && !inList && !custom) ToneItem(a.phoneToneTitle ?: T("Systemton"), true, Icons.Filled.PlayArrow) { preview(ctx, pt, a.volume) }
         Spacer(Modifier.height(10.dp))
-        Card(pad = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-            Column {
-                SettingRow(T("Ansteigend"), T("Startet leise, wird in 30 Sek. laut"), trailing = { Switch(a.ascending, { onChange(a.copy(ascending = it)) }) })
-                Text(T("Lautstärke"), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
-                Slider(value = a.volume / 100f, onValueChange = { onChange(a.copy(volume = (it * 100).toInt())) }, valueRange = 0.1f..1f)
-            }
-        }
         OutlinedButton(onClick = { preview(ctx, a.phoneTone, a.volume) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(T("Ton anhören"))
         }
@@ -471,7 +485,7 @@ fun WatchToneScreen(a: Alarm, onChange: (Alarm) -> Unit, onBack: () -> Unit) {
     }
     var showAll by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SubHeader(T("Pixel Watch"), onBack)
+        SubHeader(T("Watch"), onBack)
         Card(pad = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
             Column {
                 SettingRow(T("Klingeln"), trailing = { Switch(a.watchRing, { a.copy(watchRing = it).let(onChange) }) })

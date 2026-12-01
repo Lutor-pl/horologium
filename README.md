@@ -31,6 +31,7 @@ Entwickelt von **Lutor** · © 2026 Lutor
 - Flacher Ring mit dünnem Rand, drei Knöpfe in gleicher Anordnung
 - Timer: Schnellwahl 1 / 5 / 10 / 15 Min. plus eigene Zeiten; läuft synchron auf Handy und Watch
 - Stoppuhr: Runden als Kacheln, schnellste und langsamste Runde markiert
+- **Watch:** Timer-Auswahl als symmetrische Kacheln (1/5/10/15 Min. + eigene Zeiten), laufender Timer und Stoppuhr mit Lünette 5–60 am Rand, im Ruhezustand nur Minuten in Umrissen
 
 **Schlaf**
 - Schlafziel und Erinnerung 15 / 30 / 45 Min. vor der Schlafenszeit (Handy und Watch)
@@ -46,7 +47,7 @@ Entwickelt von **Lutor** · © 2026 Lutor
 - Watch: großer „Aus“-Knopf und rotes „Schlummern“, das dem runden Rand folgt
 - Angepasst an das Galaxy Z Fold 8 (Außen- und Innendisplay) und jedes andere Format
 - Sprache folgt dem Gerät (Deutsch, Englisch, Polnisch, Französisch, Spanisch, Italienisch, Türkisch)
-- **Sprachbefehle** auf Handy **und Watch**: Gemini kann Wecker stellen, Timer starten, anzeigen, ausschalten und schlummern (`SET_ALARM`, `SET_TIMER`, `SHOW_ALARMS`, `SHOW_TIMERS`, `DISMISS_*`, `SNOOZE_ALARM`)
+- **Sprachbefehle** auf Handy **und Watch**: Gemini kann Wecker stellen, Timer starten, anzeigen, ausschalten und schlummern (`SET_ALARM`, `SET_TIMER`, `SHOW_ALARMS`, `SHOW_TIMERS`, `DISMISS_*`, `SNOOZE_ALARM`). Auf der Watch Horologium bei der App-Frage wählen; die Google-Uhr muss dort eingeschaltet bleiben.
 
 ## Installation
 
@@ -87,8 +88,8 @@ adb -s DEINE-IP-ADRESSE:PORT shell dumpsys package com.lutor.horologium | grep v
 ### Updates
 Neue Versionen mit `install -r` über die alte installieren – Wecker, Einstellungen und Freigaben bleiben erhalten (gleicher Paketname `com.lutor.horologium`, gleicher Signierschlüssel, steigende Versionsnummer).
 
-### Andere Uhr-Apps deaktivieren (Sprachbefehle)
-Gemini schickt „Stell einen Wecker“ bzw. „Stell einen Timer“ an die App, die den Befehl annimmt. Damit das immer Horologium ist, die vorinstallierte Uhr-App deaktivieren. **Vorher die Wecker in Horologium übertragen!**
+### Sprachbefehle (Gemini) und andere Uhr-Apps
+Gemini schickt „Stell einen Wecker“ bzw. „Stell einen Timer“ an die App, die den Befehl annimmt. **Am Handy** kann man die Samsung Uhr deaktivieren, dann nimmt Gemini direkt Horologium. **Auf der Watch** muss die Google-Uhr dagegen eingeschaltet bleiben (siehe unten). **Vorher die Wecker in Horologium übertragen!**
 
 **Handy (Samsung Uhr):**
 ```
@@ -96,13 +97,37 @@ adb -d shell pm disable-user --user 0 com.sec.android.app.clockpackage
 ```
 Rückgängig: `adb -d shell pm enable com.sec.android.app.clockpackage`
 
-**Watch (Google Uhr auf Pixel Watch / Wear OS):**
+**Watch (Pixel Watch / Wear OS) – so funktioniert Gemini mit Horologium:**
+
+Gemini auf der Watch arbeitet **nur, wenn die Google-Uhr eingeschaltet ist**. Ist sie deaktiviert, antwortet Gemini „Das kann ich nicht, bitte nutze die App“. Ist sie eingeschaltet, gibt es zwei Apps für Timer und Wecker. Gemini fragt dann **„Welche App soll ich verwenden?“** – dort **Horologium** wählen.
+
+So haben wir es zum Laufen gebracht (Watch per ADB verbunden):
+
+1. Google-Uhr **einschalten** (falls sie deaktiviert ist):
+   ```
+   adb -s DEINE-IP-ADRESSE:PORT shell pm enable com.google.android.deskclock
+   ```
+2. **Gemini neu starten**, damit es die Google-Uhr wieder erkennt:
+   ```
+   adb -s DEINE-IP-ADRESSE:PORT shell am force-stop com.google.android.wearable.assistant
+   ```
+3. Optional: **Google-Uhr neu starten** (beenden, startet beim nächsten Aufruf neu):
+   ```
+   adb -s DEINE-IP-ADRESSE:PORT shell am force-stop com.google.android.deskclock
+   ```
+4. Gemini auf der Watch fragen, z. B. „Stell einen Timer auf 1 Minute“ → bei „Welche App?“ **Horologium** wählen. Genauso bei „Stell einen Wecker auf 7 Uhr“ (Wecker und Timer werden getrennt abgefragt).
+5. Der Wecker landet in Horologium und wird mit dem Handy synchronisiert, der Timer läuft auf beiden Geräten.
+
+> **Wichtig:** Die Google-Uhr auf der Watch **nicht** deaktivieren – sonst stellt Gemini gar keine Timer und Wecker mehr. Alte Wecker in der Google-Uhr ausschalten oder löschen, damit morgens nichts doppelt klingelt.
+>
+> **Stoppuhr per Gemini** geht nur mit der Google-Stoppuhr: Für die Stoppuhr gibt es in Android keinen allgemeinen Befehl, den andere Apps annehmen könnten.
+
+**Wie wir darauf gekommen sind:** Zuerst haben wir die Google-Uhr auf der Watch deaktiviert und die Sprachbefehle in Horologium eingebaut. Kurz danach klappte Gemini einmal, nach einem Neustart der Watch aber nicht mehr („kann ich nicht“). Das Protokoll (`logcat`) zeigte: Gemini fragt vorher bei der Google-Uhr nach und bricht ab, wenn sie fehlt. Nachdem wir die Google-Uhr wieder eingeschaltet und Gemini neu gestartet hatten, fragte Gemini nach der App – und mit Horologium funktionierte es.
+
+Zurück auf den alten Zustand (Google-Uhr aus) – **nicht empfohlen**, dann geht Gemini nicht:
 ```
 adb -s DEINE-IP-ADRESSE:PORT shell pm disable-user --user 0 com.google.android.deskclock
 ```
-Rückgängig: `adb -s DEINE-IP-ADRESSE:PORT shell pm enable com.google.android.deskclock`
-
-> **Ergebnis:** Nach dem Deaktivieren der Google-Uhr auf der Watch nutzt Gemini automatisch **Horologium**. Sagst du „Stell einen Timer auf 10 Minuten“ oder „Weck mich um 7 Uhr“, landet der Befehl direkt in Horologium. Der Wecker wird mit dem Handy synchronisiert, der Timer läuft auf beiden Geräten. Eine Einstellung dafür gibt es nicht, und du musst auch nichts auswählen.
 
 Heißt die Uhr-App auf deinem Gerät anders, findest du den Paketnamen so:
 ```
@@ -114,7 +139,7 @@ adb -s DEINE-IP-ADRESSE:PORT shell pm list packages | grep -i clock
 adb -s DEINE-IP-ADRESSE:PORT shell cmd package query-activities -a android.intent.action.SET_TIMER
 adb -s DEINE-IP-ADRESSE:PORT shell cmd package query-activities -a android.intent.action.SET_ALARM
 ```
-Richtig ist, wenn nur `com.lutor.horologium` erscheint (auf der Watch `WearVoiceActivity`, am Handy `VoiceActivity`). Beim Handy statt `-s DEINE-IP-ADRESSE:PORT` einfach `-d` schreiben.
+Am Handy (Samsung Uhr deaktiviert) sollte nur `com.lutor.horologium` (`VoiceActivity`) erscheinen. Auf der Watch erscheinen mit eingeschalteter Google-Uhr zwei Apps: die Google-Uhr und `com.lutor.horologium` (`WearVoiceActivity`) – das ist richtig so. Beim Handy statt `-s DEINE-IP-ADRESSE:PORT` einfach `-d` schreiben.
 
 ## Bauen
 

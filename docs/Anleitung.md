@@ -98,6 +98,15 @@ Untermenüs schieben sich im selben Fenster **von rechts nach links** herein; de
 - Knöpfe: **Runde**, Start/Pause, **Reset**.
 - Jede Runde ist eine Kachel, die neueste oben. Schnellste Runde grün, langsamste rot markiert.
 
+### Timer und Stoppuhr auf der Uhr
+
+![Timer auf der Uhr](bilder/9_Watch_Timer.png)
+
+- **Auswahl:** 1, 5, 10 und 15 Min. als symmetrische Kacheln, die dem runden Rand folgen. Unten die Plus-Kachel für eine eigene Zeit (Std./Min./Sek.); lange drücken löscht eine eigene Zeit.
+- **Läuft:** Lünette 5–60 am Rand, der Bogen läuft jede Minute einmal ab. Oben Reset (von vorn) und Schließen, unten Pause/Start.
+- **Ruhezustand** (Display gedimmt): nur die verbleibenden Minuten, Lünette und Knöpfe als Umrisse.
+- Die **Stoppuhr** hat dieselbe Lünette; oben Runde und Reset.
+
 ### Schlaf
 
 ![Schlaf](bilder/7_Schlaf.png)
@@ -301,7 +310,7 @@ Steht dort `WearRingActivity`, ist der Klingel-Bildschirm von Horologium aktiv.
 
 Horologium nimmt auf Handy und Watch Sprachbefehle von Gemini an: Wecker stellen, Timer starten, Wecker/Timer anzeigen, ausschalten und schlummern. Ein auf der Watch per Sprache gestellter Wecker wird automatisch mit dem Handy synchronisiert, ein Timer läuft auf beiden Geräten.
 
-Es gibt **keine Einstellung „Standard-App für Wecker/Timer“**. Android gibt den Befehl an die App, die ihn annimmt. Sind mehrere Uhr-Apps installiert, landet er womöglich in der falschen. Deshalb die vorinstallierte Uhr-App deaktivieren. **Vorher die Wecker in Horologium übertragen!**
+Es gibt **keine Einstellung „Standard-App für Wecker/Timer“**. Android gibt den Befehl an die App, die ihn annimmt; gibt es mehrere, fragt das Gerät nach. **Am Handy** die Samsung Uhr deaktivieren, **auf der Watch** die Google-Uhr eingeschaltet lassen und bei Gemini Horologium wählen. **Vorher die Wecker in Horologium übertragen!**
 
 **Handy (Samsung Uhr):**
 ```
@@ -309,13 +318,37 @@ adb -d shell pm disable-user --user 0 com.sec.android.app.clockpackage
 ```
 Rückgängig: `adb -d shell pm enable com.sec.android.app.clockpackage`
 
-**Watch (Google Uhr auf Pixel Watch / Wear OS):**
+**Watch (Pixel Watch / Wear OS) – so funktioniert Gemini mit Horologium:**
+
+Gemini auf der Watch arbeitet **nur, wenn die Google-Uhr eingeschaltet ist**. Ist sie deaktiviert, antwortet Gemini „Das kann ich nicht, bitte nutze die App“. Ist sie eingeschaltet, gibt es zwei Apps für Timer und Wecker. Gemini fragt dann **„Welche App soll ich verwenden?“** – dort **Horologium** wählen.
+
+So haben wir es zum Laufen gebracht (Watch per ADB verbunden):
+
+1. Google-Uhr **einschalten** (falls sie deaktiviert ist):
+   ```
+   adb -s DEINE-IP-ADRESSE:PORT shell pm enable com.google.android.deskclock
+   ```
+2. **Gemini neu starten**, damit es die Google-Uhr wieder erkennt:
+   ```
+   adb -s DEINE-IP-ADRESSE:PORT shell am force-stop com.google.android.wearable.assistant
+   ```
+3. Optional: **Google-Uhr neu starten** (beenden, startet beim nächsten Aufruf neu):
+   ```
+   adb -s DEINE-IP-ADRESSE:PORT shell am force-stop com.google.android.deskclock
+   ```
+4. Gemini auf der Watch fragen, z. B. „Stell einen Timer auf 1 Minute“ → bei „Welche App?“ **Horologium** wählen. Genauso bei „Stell einen Wecker auf 7 Uhr“ (Wecker und Timer werden getrennt abgefragt).
+5. Der Wecker landet in Horologium und wird mit dem Handy synchronisiert, der Timer läuft auf beiden Geräten.
+
+> **Wichtig:** Die Google-Uhr auf der Watch **nicht** deaktivieren – sonst stellt Gemini gar keine Timer und Wecker mehr. Alte Wecker in der Google-Uhr ausschalten oder löschen, damit morgens nichts doppelt klingelt.
+>
+> **Stoppuhr per Gemini** geht nur mit der Google-Stoppuhr: Für die Stoppuhr gibt es in Android keinen allgemeinen Befehl, den andere Apps annehmen könnten.
+
+**Wie wir darauf gekommen sind:** Zuerst haben wir die Google-Uhr auf der Watch deaktiviert und die Sprachbefehle in Horologium eingebaut. Kurz danach klappte Gemini einmal, nach einem Neustart der Watch aber nicht mehr („kann ich nicht“). Das Protokoll (`logcat`) zeigte: Gemini fragt vorher bei der Google-Uhr nach und bricht ab, wenn sie fehlt. Nachdem wir die Google-Uhr wieder eingeschaltet und Gemini neu gestartet hatten, fragte Gemini nach der App – und mit Horologium funktionierte es.
+
+Zurück auf den alten Zustand (Google-Uhr aus) – **nicht empfohlen**, dann geht Gemini nicht:
 ```
 adb -s DEINE-IP-ADRESSE:PORT shell pm disable-user --user 0 com.google.android.deskclock
 ```
-Rückgängig: `adb -s DEINE-IP-ADRESSE:PORT shell pm enable com.google.android.deskclock`
-
-> **Ergebnis:** Nach dem Deaktivieren der Google-Uhr auf der Watch nutzt Gemini automatisch **Horologium**. Sagst du „Stell einen Timer auf 10 Minuten“ oder „Weck mich um 7 Uhr“, landet der Befehl direkt in Horologium. Der Wecker wird mit dem Handy synchronisiert, der Timer läuft auf beiden Geräten. Eine Einstellung dafür gibt es nicht, und du musst auch nichts auswählen.
 
 Heißt die Uhr-App auf deinem Gerät anders, findest du den Paketnamen so:
 ```
@@ -327,14 +360,16 @@ adb -s DEINE-IP-ADRESSE:PORT shell pm list packages | grep -i clock
 adb -s DEINE-IP-ADRESSE:PORT shell cmd package query-activities -a android.intent.action.SET_TIMER
 adb -s DEINE-IP-ADRESSE:PORT shell cmd package query-activities -a android.intent.action.SET_ALARM
 ```
-Richtig ist, wenn nur `com.lutor.horologium` erscheint (auf der Watch `WearVoiceActivity`, am Handy `VoiceActivity`). Beim Handy statt `-s DEINE-IP-ADRESSE:PORT` einfach `-d` schreiben.
+Am Handy (Samsung Uhr deaktiviert) sollte nur `com.lutor.horologium` (`VoiceActivity`) erscheinen. Auf der Watch erscheinen mit eingeschalteter Google-Uhr zwei Apps: die Google-Uhr und `com.lutor.horologium` (`WearVoiceActivity`) – das ist richtig so. Beim Handy statt `-s DEINE-IP-ADRESSE:PORT` einfach `-d` schreiben.
 
 | Befehl | Was er bewirkt | Nötig? |
 |---|---|---|
-| `pm disable-user --user 0 …` | Schaltet die vorinstallierte Uhr-App ab. Sie verschwindet aus der App-Liste, bleibt aber auf dem Gerät. | Ja, wenn Gemini sonst die falsche App öffnet. |
+| `pm disable-user --user 0 …` | Schaltet die vorinstallierte Uhr-App ab. Sie verschwindet aus der App-Liste, bleibt aber auf dem Gerät. | Nur am Handy. Auf der Watch nicht – dann geht Gemini nicht. |
+| `am force-stop com.google.android.wearable.assistant` | Beendet Gemini auf der Watch; beim nächsten Aufruf startet es neu und erkennt die Uhr-Apps neu. | Wenn Gemini „kann ich nicht“ sagt. |
+| `am force-stop com.google.android.deskclock` | Beendet die Google-Uhr auf der Watch (startet bei Bedarf neu). | Optional. |
 | `pm enable …` | Schaltet sie wieder ein. | Nur zum Rückgängigmachen. |
 | `pm list packages \| grep -i clock` | Zeigt alle Apps mit „clock“ im Namen. | Nur, wenn der Paketname nicht passt. |
-| `cmd package query-activities -a …` | Zeigt, welche App den Befehl annimmt. „No activities found“ heißt: keine App – dann ist eine alte Horologium-Version installiert. | Zur Kontrolle. |
+| `cmd package query-activities -a …` | Zeigt, welche Apps den Befehl annehmen. „No activities found“ heißt: keine App – dann ist eine alte Horologium-Version installiert. | Zur Kontrolle. |
 
-Danach auf der Uhr testen, z. B. „Stell einen Timer auf 1 Minute“.
+Danach auf der Uhr testen, z. B. „Stell einen Timer auf 1 Minute“ und Horologium auswählen.
 

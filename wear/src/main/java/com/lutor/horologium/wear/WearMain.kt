@@ -129,7 +129,18 @@ class WearMainActivity : ComponentActivity() {
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         Thread({ runCatching { Tones.publishLocal(applicationContext) } }, "horo-tones").start()
+        openTab.value = intent?.getStringExtra("open")
         setContent { WearTheme { WearNav() } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openTab.value = intent.getStringExtra("open")
+    }
+
+    companion object {
+        /** Ziel, das ein Sprachbefehl öffnen will (z. B. "timer"); wird nach dem Öffnen geleert. */
+        val openTab = androidx.compose.runtime.mutableStateOf<String?>(null)
     }
 }
 
@@ -147,6 +158,15 @@ fun WearNav() {
             composable("world") { World() }
             composable("timer") { TimerW() }
             composable("stopwatch") { StopwatchW() }
+        }
+    }
+    // Sprachbefehl „Timer …“ / „Timer anzeigen“ öffnet direkt den Timer
+    val target = WearMainActivity.openTab.value
+    androidx.compose.runtime.LaunchedEffect(target) {
+        if (target != null) {
+            WearMainActivity.openTab.value = null
+            nav.popBackStack("home", false)
+            if (target != "home") nav.navigate(target)
         }
     }
 }

@@ -6,6 +6,8 @@ Entwickelt von **Lutor** · © 2026 Lutor
 
 ![Übersicht](docs/uebersicht-bereiche.png)
 
+▶ **[Vorschau zum Ausprobieren](web/demo.html)** – Handy und Uhr nebeneinander im Browser, mit ausgedachten Weckern (Datei herunterladen und im Browser öffnen)
+
 📖 **[Ausführliche Anleitung mit Bildern, Installation und allen ADB-Befehlen](docs/Anleitung.md)**
 
 ## Funktionen

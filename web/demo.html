@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Horologium – Wecker, Weltzeit, Timer, Stoppuhr und Schlaf für Android-Handy und Wear-OS-Uhr. Interaktive Vorschau mit Handy und Uhr, die sich gegenseitig abgleichen.">
+<title>Horologium – Vorschau</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/red-hat-display@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/red-hat-display@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/red-hat-display@5/latin-800.css">
+<style>
+:root{
+  --bg:#0E1220;--on:#E8EAF2;--card:#171C2E;--card2:#22304A;--mute:#9AA3B8;--line:#39415C;
+  --pri:#8BA4EE;--onpri:#0E1220;--pc:#2B3450;--warn:#FFD27A;--ok:#9BE7C1;--orange:#FF8A3D;
+  --page:#07090f;--pagetext:#E8EAF2;--pagemute:#8b93a7;
+}
+html[data-theme=light]{
+  --bg:#F2F3F8;--on:#181C25;--card:#FFFFFF;--card2:#E2E7F3;--mute:#535765;--line:#CACED8;
+  --pri:#293D7A;--onpri:#FFFFFF;--pc:#C9D2ED;--warn:#6B3E0E;--ok:#1C5A3A;
+  --page:#eef0f6;--pagetext:#181C25;--pagemute:#535765;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--pagetext);font:16px/1.5 "Red Hat Display",system-ui,sans-serif;transition:background .3s}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{max-width:1100px;margin:0 auto;padding:36px 20px 8px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.logo{display:flex;gap:14px;align-items:center}
+.mark{width:58px;height:58px;border-radius:16px;background:radial-gradient(circle at 50% 40%,#2B3450,#0E1220 80%);display:grid;place-items:center;box-shadow:0 8px 26px rgba(0,0,0,.35)}
+header h1{margin:0;font-size:clamp(32px,5vw,46px);font-weight:800;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--pagemute);max-width:560px}
+.chip{font-size:13px;color:var(--pagemute)} .chip b{color:var(--pagetext)}
+.tog{margin-left:10px;padding:6px 12px;border-radius:999px;border:1px solid rgba(128,128,128,.35);font-size:13px;font-weight:600}
+
+.stage{max-width:1100px;margin:0 auto;padding:18px 20px 8px;display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:center}
+.cap{text-align:center;color:var(--pagemute);font-size:14px;margin-top:10px}
+
+/* ---------- Handy ---------- */
+.phone{width:360px;height:760px;border:10px solid #0b0b0d;border-radius:46px;background:var(--bg);color:var(--on);overflow:hidden;position:relative;box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 0 2px #2c2c30;display:flex;flex-direction:column;transition:background .3s}
+.sbar{height:30px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:600}
+.cam{width:12px;height:12px;border-radius:50%;background:#050506}
+.scr{flex:1;min-height:0;overflow-y:auto;padding:6px 14px 14px;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:var(--warn);margin:4px 4px 10px;min-height:20px}
+.top.h{color:var(--on);font-size:20px;font-weight:800}
+.nav{flex:none;display:flex;justify-content:space-around;padding:10px 8px 14px;background:var(--bg);border-top:1px solid color-mix(in srgb,var(--line) 40%,transparent)}
+.nav button{width:52px;height:32px;border-radius:16px;display:grid;place-items:center;color:var(--mute)}
+.nav button.on{background:var(--pc);color:var(--on)}
+.nav svg,.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.group{border-radius:24px;overflow:hidden;display:flex;flex-direction:column;gap:3px}
+.alarm{background:var(--card);padding:12px 16px 12px;position:relative;cursor:pointer;transition:background .25s,transform .25s,opacity .25s;touch-action:pan-y}
+.alarm.on{background:var(--pri);color:var(--onpri)}
+.alarm .nm{font-size:12px;opacity:.85}
+.alarm .t{font-size:44px;font-weight:400;line-height:1.05;letter-spacing:-.01em}
+.days{display:flex;gap:4px;margin-top:4px}
+.days i{font-style:normal;width:17px;height:17px;border-radius:50%;font-size:9px;font-weight:800;display:grid;place-items:center;opacity:.55}
+.days i.on{background:currentColor;opacity:1}
+.days i.on b{color:var(--card)} .alarm.on .days i.on b{color:var(--pri)}
+.sw{position:absolute;right:16px;top:50%;width:46px;height:28px;margin-top:-14px;border-radius:14px;background:var(--card2);border:2px solid var(--line);transition:.25s}
+.sw::after{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:var(--mute);transition:.25s}
+.alarm.on .sw{background:var(--onpri);border-color:var(--onpri)} .alarm.on .sw::after{left:21px;top:2px;width:20px;height:20px;background:var(--pri)}
+.fab{position:absolute;right:22px;bottom:84px;width:56px;height:56px;border-radius:18px;background:var(--pri);color:var(--onpri);font-size:28px;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.empty{color:var(--mute);text-align:center;padding:30px 10px;font-size:14px}
+.undo{display:flex;justify-content:space-between;align-items:center;margin-top:10px;background:var(--card2);border-radius:14px;padding:10px 14px;font-size:14px}
+.undo button{font-weight:800;color:var(--pri)}
+.hint{font-size:12px;color:var(--mute);margin:10px 4px}
+
+/* Bearbeiten (Fenster von unten) */
+.sheet{position:absolute;left:0;right:0;bottom:0;top:46px;background:var(--bg);border-radius:28px 28px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;z-index:5}
+.sheet.on{transform:none}
+.grip{width:40px;height:4px;border-radius:2px;background:var(--mute);opacity:.5;margin:10px auto 6px}
+.ehead{display:flex;justify-content:space-between;align-items:center;padding:4px 18px 6px}
+.ehead .t{font-size:50px;line-height:1;font-weight:400;cursor:pointer}
+.save{background:var(--pri);color:var(--onpri);border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px}
+.wd{display:flex;gap:6px;padding:8px 18px 12px}
+.wd button{width:36px;height:36px;border-radius:50%;background:var(--card2);font-weight:800;font-size:13px}
+.wd button.on{background:var(--pri);color:var(--onpri)}
+.rows{padding:0 14px;display:flex;flex-direction:column;gap:3px;border-radius:20px;overflow:hidden;margin:0 0 10px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);padding:13px 14px;font-size:14px;font-weight:600}
+.row:first-child{border-radius:20px 20px 4px 4px}.row:last-child{border-radius:4px 4px 20px 20px}
+.row .v{margin-left:auto;color:var(--mute);font-weight:400;font-size:13px}
+.row .ic{width:18px;height:18px;color:var(--mute)}
+.sw2{margin-left:auto;width:40px;height:24px;border-radius:12px;background:var(--card2);border:2px solid var(--line);position:relative;transition:.2s}
+.sw2::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--mute);transition:.2s}
+.sw2.on{background:var(--pri);border-color:var(--pri)}.sw2.on::after{left:18px;top:2px;width:16px;height:16px;background:var(--onpri)}
+.stepper{display:flex;gap:6px;align-items:center;justify-content:center;padding:6px 0 2px}
+.stepper button{width:34px;height:34px;border-radius:50%;background:var(--card2);font-size:18px;font-weight:800}
+
+/* Timer & Stoppuhr */
+.ring{width:236px;height:236px;margin:6px auto 14px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .lbl{font-size:12px;color:var(--mute)}
+.ring .big{font-size:46px;font-weight:400;line-height:1.1;font-variant-numeric:tabular-nums}
+.ctl3{display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:16px}
+.ctl3 button{height:48px;border-radius:24px;background:var(--card2);font-weight:800;font-size:14px;padding:0 16px;min-width:82px}
+.ctl3 .main{background:var(--pri);color:var(--onpri);min-width:96px;height:56px;border-radius:28px;font-size:20px}
+.sub{font-size:12px;font-weight:600;color:var(--mute);margin:6px 6px 8px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.quick button{background:var(--card);border-radius:14px;padding:12px;font-weight:800;font-size:14px}
+.quick button.on{background:var(--pri);color:var(--onpri)}
+.laps{display:flex;flex-direction:column;gap:3px}
+.lap{display:flex;align-items:center;gap:10px;background:var(--card);padding:11px 14px;border-radius:14px;font-size:14px;font-variant-numeric:tabular-nums}
+.lap .tag{font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px}
+.lap .fast{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.lap .slow{background:color-mix(in srgb,var(--orange) 22%,transparent);color:var(--orange)}
+.lap .tm{margin-left:auto;font-weight:600}
+
+/* Weltzeit */
+.map{border-radius:20px;overflow:hidden;background:#0b1424;margin-bottom:10px;position:relative}
+.map canvas{display:block;width:100%;height:auto}
+.city{display:flex;align-items:center;gap:10px;background:var(--card);padding:12px 14px;font-size:14px}
+.city .n{font-weight:800}.city small{display:block;color:var(--mute);font-size:12px}
+.city .tm{margin-left:auto;font-size:26px;font-weight:400;font-variant-numeric:tabular-nums}
+.city .home{color:#f5c542}
+
+/* Schlaf */
+.card{background:var(--card);border-radius:20px;padding:14px 16px;margin-bottom:8px}
+.card .t1{font-weight:800;font-size:15px}.card .t2{font-size:12px;color:var(--mute)}
+.seg{display:flex;gap:8px;margin-top:10px}
+.seg button{flex:1;border:1px solid var(--line);border-radius:10px;padding:7px;font-size:13px;font-weight:600}
+.seg button.on{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+
+/* Klingeln am Handy */
+.ringp{position:absolute;inset:0;z-index:9;background:radial-gradient(120% 70% at 50% 0%,#2B3450,#0E1220 70%);color:#fff;display:flex;flex-direction:column;align-items:center;padding:70px 24px 40px;opacity:0;pointer-events:none;transition:opacity .3s}
+.ringp.on{opacity:1;pointer-events:auto}
+.ringp .rn{font-size:15px;opacity:.8}.ringp .rt{font-size:80px;font-weight:400;line-height:1.1}
+.ringp .sp{flex:1}
+.ringp .off{width:100%;height:76px;border-radius:38px;background:#F3C9B8;color:#3a1a10;font-size:28px;font-weight:800;margin-bottom:12px}
+.ringp .snz{width:100%;height:56px;border-radius:28px;background:#d4453c;color:#fff;font-size:18px;font-weight:800}
+
+/* ---------- Uhr ---------- */
+.watchwrap{display:flex;flex-direction:column;align-items:center}
+.watch{width:300px;height:300px;border-radius:50%;background:#000;color:#fff;position:relative;overflow:hidden;box-shadow:0 0 0 14px #1d1f24,0 0 0 16px #33363d,0 30px 60px rgba(0,0,0,.5);user-select:none}
+.band{width:150px;height:46px;background:#1a1c21;border-radius:10px}
+.wv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .3s}
+.wv.hide{opacity:0;pointer-events:none}
+.wtime{font-size:62px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.wdate{font-size:14px;color:#aab;margin-top:4px}
+.wnext{margin-top:14px;font-size:13px;background:#1a2340;padding:6px 14px;border-radius:999px;color:#c9d6ff}
+.wlist{position:absolute;inset:0;padding:48px 34px;overflow:hidden}
+.wlist h4{margin:0 0 8px;text-align:center;font-size:14px;color:#aab;font-weight:600}
+.wal{display:flex;align-items:center;justify-content:space-between;background:#1a1d27;border-radius:22px;padding:6px 14px;margin-bottom:6px;cursor:pointer}
+.wal b{font-size:22px;font-weight:400}.wal small{display:block;font-size:10px;color:#99a}
+.wal i{width:30px;height:18px;border-radius:9px;background:#333a4d;position:relative}
+.wal i::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:#889}
+.wal.on i{background:#8BA4EE}.wal.on i::after{left:15px;background:#0E1220}
+.wtimer .big{font-size:48px;font-weight:600;font-variant-numeric:tabular-nums}
+.wtimer .lb{font-size:13px;color:#aab}
+.wring{position:absolute;inset:0;justify-content:flex-start;padding-top:46px}
+.wring .wn{font-size:13px;color:#ccd}.wring .wt{font-size:40px;font-weight:600;line-height:1.1;margin-bottom:10px}
+.woff{width:220px;height:74px;border-radius:37px;background:#F3C9B8;color:#2a120a;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+.wsnz{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:170px;height:48px;border-radius:0 0 85px 85px/0 0 48px 48px;background:#d4453c;color:#fff;font-weight:800;font-size:15px}
+.wdots{display:flex;gap:6px;justify-content:center;margin-top:16px}
+.wdots button{width:9px;height:9px;border-radius:50%;background:#556;padding:0}
+.wdots button.on{background:#fff}
+
+.syncbar{max-width:740px;margin:16px auto 0;padding:0 20px;text-align:center;font-size:14px;color:var(--pagemute);min-height:22px;transition:color .3s}
+.syncbar.flash{color:#8BA4EE}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 0}
+.actions button{border:1px solid rgba(128,128,128,.4);border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;color:var(--pagetext)}
+.note{text-align:center;color:var(--pagemute);font-size:12px;margin:10px 20px 0}
+
+.feat{max-width:1100px;margin:0 auto;padding:40px 20px 20px}
+.feat h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin:0 0 18px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:24px 34px}
+.cols h3{margin:0 0 6px;font-size:17px;display:flex;gap:10px;align-items:center}
+.cols h3::before{content:"";width:10px;height:10px;border-radius:50%;background:#8BA4EE;flex:none}
+.cols p{margin:0;color:var(--pagemute)}
+footer{max-width:1100px;margin:0 auto;padding:22px 20px 46px;color:var(--pagemute);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid rgba(128,128,128,.2)}
+
+@media (max-width:420px){.phone{width:100%;height:720px;border-width:8px}.watch{width:260px;height:260px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo">
+      <div class="mark"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#E8EAF2" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.6 1.6" stroke="#8BA4EE"/><path d="M5 4 2.6 6.4M19 4l2.4 2.4"/></svg></div>
+      <h1>Horologium</h1>
+    </div>
+    <p>Wecker, Weltzeit, Timer, Stoppuhr und Schlaf – für Handy und Wear-OS-Uhr, die sich gegenseitig abgleichen.</p>
+  </div>
+  <div class="chip">Android · Wear OS · Version <b>1.1</b> · 7 Sprachen <button class="tog" id="theme">☀︎ Hell</button></div>
+</header>
+
+<section class="stage">
+  <div>
+    <div class="phone" id="phone">
+      <div class="sbar"><span id="sbTime">08:34</span><span class="cam"></span><span>▂▄▆█ 82 %</span></div>
+      <div class="scr" id="scr"></div>
+      <nav class="nav" id="nav"></nav>
+      <button class="fab" id="fab" aria-label="Wecker hinzufügen">+</button>
+      <div class="sheet" id="sheet"></div>
+      <div class="ringp" id="ringp">
+        <div class="rn" id="rpName">Wecker</div><div class="rt" id="rpTime">7:00</div>
+        <div class="sp"></div>
+        <button class="off" id="rpOff">✕ Aus</button>
+        <button class="snz" id="rpSnz">Schlummern · 10 Min.</button>
+      </div>
+    </div>
+    <div class="cap">Handy</div>
+  </div>
+  <div class="watchwrap">
+    <div class="band"></div>
+    <div class="watch" id="watch">
+      <div class="wv" id="wFace"><div class="wtime" id="wTime">8:34</div><div class="wdate" id="wDate"></div><div class="wnext" id="wNext"></div><div class="wdots"><button class="on" data-w="face" aria-label="Zifferblatt"></button><button data-w="list" aria-label="Wecker"></button></div></div>
+      <div class="wv hide" id="wList"><div class="wlist"><h4>Wecker</h4><div id="wAlarms"></div></div></div>
+      <div class="wv hide wtimer" id="wTimer"><div class="lb" id="wtLbl">Timer</div><div class="big" id="wtBig">0:00</div><svg width="300" height="300" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="150" cy="150" r="138" fill="none" stroke="#1f2333" stroke-width="6"/><circle id="wtArc" cx="150" cy="150" r="138" fill="none" stroke="#8BA4EE" stroke-width="6" stroke-linecap="round" stroke-dasharray="867" stroke-dashoffset="0"/></svg></div>
+      <div class="wv hide wring" id="wRing"><div class="wn" id="wrName">Wecker</div><div class="wt" id="wrTime">7:00</div><button class="woff" id="wrOff">✕ Aus</button><button class="wsnz" id="wrSnz">Schlummern</button></div>
+    </div>
+    <div class="band"></div>
+    <div class="cap">Uhr · antippen oder Punkte wählen</div>
+  </div>
+</section>
+<div class="syncbar" id="sync">Handy und Uhr sind verbunden.</div>
+<div class="actions"><button id="testRing">⏰ Wecker klingeln lassen</button><button id="reset">Vorschau zurücksetzen</button></div>
+<p class="note">Vorschau zum Ausprobieren: Alles läuft nur hier im Browser, es wird nichts gespeichert. In der App gleichen sich Handy und Uhr automatisch ab.</p>
+
+<section class="feat">
+  <h2>Was Horologium kann</h2>
+  <div class="cols">
+    <div><h3>Wecker auf Handy und Uhr</h3><p>Name, Wochentage, Schlummern, eigener Ton, Lautstärke und „Ansteigend“. Ein Wecker, der auf dem Handy gestellt wird, steht sofort auch auf der Uhr – und umgekehrt.</p></div>
+    <div><h3>Die Uhr klingelt selbst</h3><p>Auch ohne Handy in der Nähe. Ausschalten oder Schlummern auf einem Gerät stoppt auch das andere.</p></div>
+    <div><h3>Timer und Stoppuhr</h3><p>Flacher Ring, drei Knöpfe. Timer mit Schnellwahl, läuft auf beiden Geräten gleich. Stoppuhr mit Runden, schnellste und langsamste markiert.</p></div>
+    <div><h3>Weltzeit</h3><p>Eingebaute Weltkarte ohne Internet, mit Tag-Nacht-Grenze und den Uhrzeiten deiner Städte.</p></div>
+    <div><h3>Schlaf</h3><p>Schlafziel und Erinnerung 15, 30 oder 45 Minuten vor der Schlafenszeit – auf Handy und Uhr.</p></div>
+    <div><h3>Material 3 und Sprachbefehle</h3><p>Hell und dunkel, Systemfarbe von Android, angepasst an Foldables. Gemini kann Wecker und Timer stellen.</p></div>
+  </div>
+</section>
+<footer><span>Horologium · Lutor · © 2026</span><span>Deutsch, Englisch, Polnisch, Französisch, Spanisch, Italienisch, Türkisch</span></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const two = n => String(n).padStart(2, '0');
+const DAYS = ['M','D','M','D','F','S','S'];
+const IC = {
+  alarm:'<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.8M4.5 4.5l3-2M19.5 4.5l-3-2"/>',
+  world:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+  timer:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>',
+  stop:'<circle cx="12" cy="14" r="7.5"/><path d="M12 14V10.5M10 2.5h4M18.5 7l1.5-1.5"/>',
+  sleep:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  name:'<path d="M4 7h16M4 12h10M4 17h7"/>', tone:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  vol:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/>', up:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  vib:'<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/>', snz:'<path d="M4 12a8 8 0 1 0 8-8"/><path d="M4 4v5h5"/>',
+  watch:'<rect x="7" y="7" width="10" height="10" rx="5"/><path d="M9 7l1-4h4l1 4M9 17l1 4h4l1-4"/>'
+};
+const ic = k => `<svg class="ic" viewBox="0 0 24 24">${IC[k]}</svg>`;
+
+/* ---------- Zustand (nur im Browser, wird nicht gespeichert) ---------- */
+const START = () => ({
+  tab:'alarm',
+  alarms:[
+    { id:1, name:'Arbeit', h:5, m:35, days:[1,1,1,1,1,0,0], on:true, tone:'Morning Xylophone', vol:80, rise:true, vib:'Mittel', snz:10 },
+    { id:2, name:'Wecker', h:6, m:40, days:[1,1,1,1,1,0,0], on:false, tone:'Sanfter Morgen', vol:70, rise:false, vib:'Sanft', snz:10 },
+    { id:3, name:'Wochenende', h:8, m:30, days:[0,0,0,0,0,1,1], on:false, tone:'Vogelgezwitscher', vol:60, rise:true, vib:'Sanft', snz:15 }
+  ],
+  timer:{ total:600, left:600, run:false, label:'Tee', sel:600, custom:[210] },
+  sw:{ ms:0, run:false, laps:[] },
+  sleep:{ goal:450, remind:true, before:30 },
+  cities:[ ['Berlin','Deutschland',1,true], ['New York','USA',-5], ['Tokio','Japan',9], ['Sydney','Australien',11], ['Lissabon','Portugal',0] ],
+  edit:null, undo:null, ring:null, watch:'face'
+});
+let S = START();
+let last = performance.now();
+
+/* ---------- Abgleich-Hinweis ---------- */
+let syncT;
+function sync(text){ const b = $('sync'); b.textContent = text; b.classList.add('flash'); clearTimeout(syncT); syncT = setTimeout(() => { b.classList.remove('flash') }, 1600) }
+
+/* ---------- Nächster Wecker ---------- */
+function nextAlarm(){
+  const now = new Date(); let best = null;
+  for(const a of S.alarms){ if(!a.on) continue;
+    for(let d = 0; d < 8; d++){
+      const t = new Date(now); t.setDate(now.getDate() + d); t.setHours(a.h, a.m, 0, 0);
+      const wd = (t.getDay() + 6) % 7;
+      if(t > now && (a.days.every(x => !x) || a.days[wd])){ if(!best || t < best.t) best = { t, a }; break }
+    }
+  }
+  return best;
+}
+function inText(t){ const min = Math.round((t - new Date()) / 60000), h = Math.floor(min / 60), m = min % 60; return (h ? h + ' Std. ' : '') + m + ' Min.' }
+
+/* ---------- Handy ---------- */
+const TABS = [['alarm','alarm','Wecker'],['world','world','Weltzeit'],['timer','timer','Timer'],['stop','stop','Stoppuhr'],['sleep','sleep','Schlaf']];
+function renderNav(){
+  $('nav').innerHTML = TABS.map(([k, i, n]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}" aria-label="${n}" title="${n}">${ic(i)}</button>`).join('');
+  $('fab').style.display = S.tab === 'alarm' ? '' : 'none';
+}
+$('nav').onclick = e => { const b = e.target.closest('button'); if(!b) return; S.tab = b.dataset.t; render() };
+
+function render(){
+  renderNav();
+  const s = $('scr');
+  if(S.tab === 'alarm'){
+    const n = nextAlarm();
+    let h = `<div class="top">${n ? 'Wecker in ' + inText(n.t) : 'Kein Wecker aktiv'}<span style="color:var(--mute)">⚙</span></div>`;
+    if(!S.alarms.length) h += `<div class="empty">Noch keine Wecker. Tippe auf +, um einen hinzuzufügen.</div>`;
+    else h += `<div class="group">${S.alarms.map(a => `<div class="alarm ${a.on ? 'on' : ''}" data-id="${a.id}"><div class="nm">${a.name}</div><div class="t">${two(a.h)}:${two(a.m)}</div><div class="days">${DAYS.map((d, i) => `<i class="${a.days[i] ? 'on' : ''}"><b>${d}</b></i>`).join('')}</div><span class="sw" data-sw="${a.id}"></span></div>`).join('')}</div>`;
+    if(S.undo) h += `<div class="undo"><span>Wecker gelöscht</span><button id="undoBtn">Rückgängig</button></div>`;
+    h += `<div class="hint">Antippen: bearbeiten · Schalter: an/aus · zur Seite wischen: löschen</div>`;
+    s.innerHTML = h;
+    s.querySelectorAll('.alarm').forEach(swipeDel);
+    const u = $('undoBtn'); if(u) u.onclick = () => { S.alarms.splice(S.undo.i, 0, S.undo.a); S.alarms.sort((x, y) => x.h * 60 + x.m - y.h * 60 - y.m); S.undo = null; sync('Wecker wiederhergestellt – auch auf der Uhr.'); render(); renderWatch() };
+  }
+  else if(S.tab === 'world'){
+    s.innerHTML = `<div class="top h">Weltzeit</div><div class="map"><canvas id="map" width="640" height="320"></canvas></div><div class="group">${S.cities.map(c => `<div class="city"><div><span class="n ${c[3] ? 'home' : ''}">${c[0]}</span><small>${c[1]}${c[3] ? ' · Heimatstadt' : ''}</small></div><span class="tm" data-off="${c[2]}"></span></div>`).join('')}</div><div class="hint">Karte ohne Internet, mit Tag-Nacht-Grenze. In der App: Städte sortieren und wegwischen.</div>`;
+    drawMap(); tickWorld();
+  }
+  else if(S.tab === 'timer'){
+    const t = S.timer;
+    s.innerHTML = `<div class="top h">Timer</div>${ringHTML('tRing', t.label, fmtT(t.left), 'von ' + fmtT(t.total))}
+      <div class="ctl3"><button id="tPlus">+1 Min.</button><button class="main" id="tGo">${t.run ? '❚❚' : '▶'}</button><button id="tReset">Reset</button></div>
+      <div class="sub">Schnellwahl</div><div class="quick">${[60,300,600,900, ...t.custom].map(v => `<button data-v="${v}" class="${t.sel === v ? 'on' : ''}">${v % 60 ? fmtT(v) : v / 60 + ' Min.'}</button>`).join('')}<button data-v="add" style="border:1px dashed var(--line);background:none">+</button></div>
+      <div class="hint">Der Timer läuft auf Handy und Uhr gleich.</div>`;
+    $('tGo').onclick = () => { t.run = !t.run; if(t.left <= 0) t.left = t.total; sync(t.run ? 'Timer läuft – auch auf der Uhr.' : 'Timer pausiert.'); if(t.run && S.watch !== 'ring') showWatch('timer'); render() };
+    $('tReset').onclick = () => { t.run = false; t.left = t.total; render(); if(S.watch === 'timer') showWatch('face') };
+    $('tPlus').onclick = () => { t.left += 60; t.total = Math.max(t.total, t.left); render() };
+    s.querySelectorAll('.quick button').forEach(b => b.onclick = () => {
+      if(b.dataset.v === 'add'){ const v = 45 * 60; if(!t.custom.includes(v)) t.custom.push(v); render(); return }
+      t.sel = +b.dataset.v; t.total = t.left = t.sel; t.run = true; t.label = 'Timer'; sync('Timer gestartet – auch auf der Uhr.'); showWatch('timer'); render() });
+  }
+  else if(S.tab === 'stop'){
+    const w = S.sw, laps = w.laps, ls = laps.map(l => l.d), fast = Math.min(...ls), slow = Math.max(...ls);
+    s.innerHTML = `<div class="top h">Stoppuhr</div>${ringHTML('sRing', laps.length ? 'Runde ' + (laps.length + 1) : '', fmtS(w.ms), 'Minuten · Sekunden')}
+      <div class="ctl3"><button id="sLap">Runde</button><button class="main" id="sGo">${w.run ? '❚❚' : '▶'}</button><button id="sReset">Reset</button></div>
+      ${laps.length ? '<div class="sub">Runden</div>' : ''}<div class="laps">${laps.slice().reverse().map((l, i) => `<div class="lap">Runde ${laps.length - i}${laps.length > 1 && l.d === fast ? '<span class="tag fast">Schnellste</span>' : ''}${laps.length > 1 && l.d === slow ? '<span class="tag slow">Langsamste</span>' : ''}<span class="tm">${fmtS(l.d)}</span></div>`).join('')}</div>`;
+    $('sGo').onclick = () => { w.run = !w.run; if(w.run) showWatch('timer'); render() };
+    $('sLap').onclick = () => { if(!w.run) return; const prev = laps.reduce((a, l) => a + l.d, 0); laps.push({ d: w.ms - prev }); render() };
+    $('sReset').onclick = () => { w.run = false; w.ms = 0; w.laps = []; render(); if(S.watch === 'timer') showWatch('face') };
+  }
+  else if(S.tab === 'sleep'){
+    const z = S.sleep;
+    s.innerHTML = `<div class="top h">Schlaf</div>
+      <div class="card"><div class="t1">Schlafziel</div><div class="t2">Wie lange du schlafen willst</div><div class="stepper"><button id="zMinus">−</button><b style="min-width:120px;text-align:center">${Math.floor(z.goal / 60)} Std. ${z.goal % 60} Min.</b><button id="zPlus">+</button></div></div>
+      <div class="card"><div style="display:flex;align-items:center"><div><div class="t1">Erinnerung</div><div class="t2">${z.before} Min. vorher · auf Handy und Uhr</div></div><span class="sw2 ${z.remind ? 'on' : ''}" id="zRem" style="cursor:pointer"></span></div>
+      <div class="seg">${[15,30,45].map(v => `<button data-v="${v}" class="${z.before === v ? 'on' : ''}">${v} Min.</button>`).join('')}</div></div>
+      ${(() => { const n = nextAlarm(); if(!n) return '<div class="hint">Stell einen Wecker, dann zeigt Horologium die passende Schlafenszeit.</div>'; const bed = new Date(n.t - z.goal * 60000); return `<div class="hint">Für den Wecker um ${n.a.h}:${two(n.a.m)} solltest du um ${bed.getHours()}:${two(bed.getMinutes())} ins Bett – Erinnerung um ${(b => b.getHours() + ':' + two(b.getMinutes()))(new Date(bed - z.before * 60000))}.</div>` })()}`;
+    $('zMinus').onclick = () => { z.goal = Math.max(240, z.goal - 15); render() };
+    $('zPlus').onclick = () => { z.goal = Math.min(720, z.goal + 15); render() };
+    $('zRem').onclick = () => { z.remind = !z.remind; sync(z.remind ? 'Schlaf-Erinnerung an – auch auf der Uhr.' : 'Schlaf-Erinnerung aus.'); render() };
+    s.querySelectorAll('.seg button').forEach(b => b.onclick = () => { z.before = +b.dataset.v; render() });
+  }
+}
+$('scr').addEventListener('click', e => {
+  const sw = e.target.closest('[data-sw]');
+  if(sw){ const a = S.alarms.find(x => x.id == sw.dataset.sw); a.on = !a.on; sync(`Wecker ${two(a.h)}:${two(a.m)} ${a.on ? 'an' : 'aus'} – auf der Uhr gleich mit.`); render(); renderWatch(); return }
+  const al = e.target.closest('.alarm'); if(al && !al.dataset.swiped) openEdit(S.alarms.find(x => x.id == al.dataset.id));
+});
+function swipeDel(row){
+  let x0 = null, dx = 0;
+  row.addEventListener('pointerdown', e => { if(e.target.closest('[data-sw]')) return; x0 = e.clientX; dx = 0 });
+  row.addEventListener('pointermove', e => { if(x0 === null) return; dx = e.clientX - x0; if(Math.abs(dx) > 8){ row.dataset.swiped = 1; row.style.transform = `translateX(${dx}px)`; row.style.opacity = 1 - Math.min(.7, Math.abs(dx) / 260) } });
+  const up = () => { if(x0 === null) return; x0 = null;
+    if(Math.abs(dx) > 100){ const i = S.alarms.findIndex(a => a.id == row.dataset.id); S.undo = { i, a: S.alarms.splice(i, 1)[0] }; sync('Wecker gelöscht – auch auf der Uhr.'); render(); renderWatch(); return }
+    row.style.transform = ''; row.style.opacity = ''; setTimeout(() => delete row.dataset.swiped, 50) };
+  row.addEventListener('pointerup', up); row.addEventListener('pointerleave', up);
+}
+$('fab').onclick = () => {
+  const last = S.alarms[S.alarms.length - 1] || {};
+  openEdit({ id: Date.now(), name:'Wecker', h:7, m:0, days:[1,1,1,1,1,0,0], on:true, tone: last.tone || 'Morning Xylophone', vol: last.vol || 80, rise: last.rise ?? true, vib:'Mittel', snz:10, isNew:true });
+};
+
+/* Bearbeiten */
+function openEdit(a){
+  S.edit = JSON.parse(JSON.stringify(a));
+  renderEdit(); requestAnimationFrame(() => $('sheet').classList.add('on'));
+}
+function renderEdit(){
+  const a = S.edit;
+  $('sheet').innerHTML = `<div class="grip"></div>
+    <div class="ehead"><span class="t" id="eTime" title="Antippen: Uhrzeit ändern">${two(a.h)}:${two(a.m)}</span><button class="save" id="eSave">Speichern</button></div>
+    <div class="stepper"><button id="eHm">−</button><span style="font-size:12px;color:var(--mute)">Stunde</span><button id="eHp">+</button><span style="width:14px"></span><button id="eMm">−</button><span style="font-size:12px;color:var(--mute)">Minute</span><button id="eMp">+</button></div>
+    <div class="wd">${DAYS.map((d, i) => `<button data-d="${i}" class="${a.days[i] ? 'on' : ''}">${d}</button>`).join('')}</div>
+    <div class="rows">
+      <div class="row">${ic('name')}Name<span class="v">${a.name}</span></div>
+      <div class="row">${ic('tone')}Ton<span class="v">${a.tone}</span></div>
+      <div class="row">${ic('vol')}Lautstärke<span class="v">${a.vol} %</span></div>
+      <div class="row" id="eRise" style="cursor:pointer">${ic('up')}Ansteigend<span class="sw2 ${a.rise ? 'on' : ''}"></span></div>
+      <div class="row" id="eVib" style="cursor:pointer">${ic('vib')}Vibration<span class="v">${a.vib}</span></div>
+      <div class="row">${ic('snz')}Schlummern<span class="v">${a.snz} Min.</span></div>
+      <div class="row">${ic('watch')}Watch<span class="v">gleicher Ton ›</span></div>
+    </div>
+    <div class="hint" style="padding:0 18px">Nach unten wischen oder Speichern schließt das Fenster.</div>`;
+  const step = (k, d) => { if(k === 'h') a.h = (a.h + d + 24) % 24; else a.m = (a.m + d * 5 + 60) % 60; renderEdit() };
+  $('eHm').onclick = () => step('h', -1); $('eHp').onclick = () => step('h', 1); $('eMm').onclick = () => step('m', -1); $('eMp').onclick = () => step('m', 1);
+  $('sheet').querySelectorAll('.wd button').forEach(b => b.onclick = () => { a.days[b.dataset.d] ^= 1; renderEdit() });
+  $('eRise').onclick = () => { a.rise = !a.rise; renderEdit() };
+  $('eVib').onclick = () => { a.vib = { Sanft:'Mittel', Mittel:'Stark', Stark:'Sanft' }[a.vib]; renderEdit() };
+  $('eSave').onclick = () => {
+    const i = S.alarms.findIndex(x => x.id === a.id); const isNew = a.isNew; delete a.isNew; a.on = true;
+    if(i >= 0) S.alarms[i] = a; else S.alarms.push(a);
+    S.alarms.sort((x, y) => x.h * 60 + x.m - y.h * 60 - y.m);
+    closeEdit(); sync(`${isNew ? 'Neuer Wecker' : 'Wecker'} ${two(a.h)}:${two(a.m)} gespeichert – steht jetzt auch auf der Uhr.`); render(); renderWatch(); pulseWatch();
+  };
+}
+function closeEdit(){ $('sheet').classList.remove('on'); S.edit = null }
+(() => { let y0 = null; const sh = $('sheet');
+  sh.addEventListener('pointerdown', e => { if(e.target.closest('button,.row')) return; y0 = e.clientY });
+  sh.addEventListener('pointerup', e => { if(y0 !== null && e.clientY - y0 > 70) closeEdit(); y0 = null }); })();
+
+/* Ring, Zeiten */
+const C = 2 * Math.PI * 104;
+function ringHTML(id, lbl, big, sub){
+  return `<div class="ring"><svg viewBox="0 0 236 236"><circle cx="118" cy="118" r="104" fill="none" stroke="var(--card2)" stroke-width="14"/><circle id="${id}" cx="118" cy="118" r="104" fill="none" stroke="var(--pri)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
+    <div class="in"><div class="lbl">${lbl}</div><div class="big" id="${id}T">${big}</div><div class="lbl">${sub}</div></div></div>`;
+}
+const fmtT = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + two(m) : m) + ':' + two(s % 60) };
+const fmtS = ms => { const s = ms / 1000, m = Math.floor(s / 60); return two(m) + ':' + two(Math.floor(s % 60)) + ',' + Math.floor(ms / 100) % 10 };
+
+/* Weltkarte (vereinfacht, ohne Internet) */
+const LAND = [[[-168,65],[-140,70],[-95,72],[-60,60],[-55,50],[-80,25],[-97,18],[-83,9],[-78,8],[-105,20],[-117,32],[-125,48],[-150,60]],[[-80,10],[-60,8],[-35,-6],[-40,-22],[-58,-38],[-70,-54],[-75,-40],[-72,-18],[-81,-3]],[[-10,36],[0,43],[-9,43],[-5,48],[3,51],[10,54],[22,56],[30,60],[40,66],[60,70],[100,76],[140,72],[170,66],[160,58],[140,46],[122,32],[120,22],[106,10],[100,14],[92,22],[80,10],[72,20],[57,25],[50,12],[43,12],[35,30],[28,36],[18,40],[12,44],[4,43]],[[-17,15],[-12,28],[-6,35],[10,37],[32,31],[43,12],[51,11],[40,-15],[33,-26],[20,-35],[14,-22],[9,0],[-8,5]],[[114,-22],[122,-18],[136,-12],[146,-18],[153,-28],[148,-38],[138,-35],[130,-32],[116,-34]],[[-52,60],[-45,60],[-20,70],[-30,82],[-60,82],[-70,76]]];
+function drawMap(){
+  const c = $('map'); if(!c) return; const g = c.getContext('2d'), W = c.width, H = c.height;
+  const X = lon => (lon + 180) / 360 * W, Y = lat => (90 - lat) / 180 * H;
+  g.fillStyle = '#0b1424'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#1f2c45'; for(const p of LAND){ g.beginPath(); p.forEach(([lo, la], i) => i ? g.lineTo(X(lo), Y(la)) : g.moveTo(X(lo), Y(la))); g.closePath(); g.fill() }
+  // Tag-Nacht-Grenze
+  const now = new Date(), doy = (now - new Date(now.getFullYear(), 0, 0)) / 864e5, dec = -23.44 * Math.cos(2 * Math.PI / 365 * (doy + 10)) * Math.PI / 180;
+  const sunLon = -((now.getUTCHours() + now.getUTCMinutes() / 60) - 12) * 15;
+  g.fillStyle = 'rgba(0,0,10,.45)'; g.beginPath();
+  for(let lo = -180; lo <= 180; lo += 3){ const la = Math.atan(-Math.cos((lo - sunLon) * Math.PI / 180) / Math.tan(dec)) * 180 / Math.PI; lo === -180 ? g.moveTo(X(lo), Y(la)) : g.lineTo(X(lo), Y(la)) }
+  dec > 0 ? (g.lineTo(W, H), g.lineTo(0, H)) : (g.lineTo(W, 0), g.lineTo(0, 0)); g.closePath(); g.fill();
+  const P = { Berlin:[13.4,52.5], 'New York':[-74,40.7], Tokio:[139.7,35.7], Sydney:[151.2,-33.9], Lissabon:[-9.1,38.7] };
+  g.font = '600 15px "Red Hat Display",sans-serif';
+  for(const ci of S.cities){ const [lo, la] = P[ci[0]]; g.fillStyle = ci[3] ? '#f5c542' : '#c9d6ff'; g.beginPath(); g.arc(X(lo), Y(la), 5, 0, 7); g.fill(); g.fillText(ci[0], X(lo) + 8, Y(la) - 6) }
+}
+function tickWorld(){
+  const now = new Date(), utc = now.getTime() + now.getTimezoneOffset() * 60000;
+  document.querySelectorAll('.city .tm').forEach(el => { const d = new Date(utc + (+el.dataset.off) * 3600000); el.textContent = d.getHours() + ':' + two(d.getMinutes()) });
+}
+
+/* ---------- Uhr ---------- */
+function showWatch(v){ S.watch = v; ['face','list','timer','ring'].forEach(k => $('w' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hide', k !== v)); renderWatch() }
+function renderWatch(){
+  const n = nextAlarm();
+  $('wNext').textContent = n ? '⏰ ' + n.a.h + ':' + two(n.a.m) + (n.a.name ? ' · ' + n.a.name : '') : 'Kein Wecker aktiv';
+  $('wAlarms').innerHTML = S.alarms.slice(0, 3).map(a => `<div class="wal ${a.on ? 'on' : ''}" data-id="${a.id}"><div><b>${a.h}:${two(a.m)}</b><small>${a.name}</small></div><i></i></div>`).join('') || '<div style="text-align:center;color:#889;font-size:13px">Keine Wecker</div>';
+}
+$('wAlarms').onclick = e => { const r = e.target.closest('.wal'); if(!r) return; const a = S.alarms.find(x => x.id == r.dataset.id); a.on = !a.on; sync(`Auf der Uhr ${a.on ? 'eingeschaltet' : 'ausgeschaltet'} – das Handy zeigt es sofort.`); renderWatch(); if(S.tab === 'alarm') render() };
+$('watch').addEventListener('click', e => {
+  const d = e.target.closest('[data-w]'); if(d){ e.stopPropagation(); showWatch(d.dataset.w); dots(); return }
+  if(S.watch === 'face'){ showWatch('list') } else if(S.watch === 'list' && !e.target.closest('.wal')){ showWatch('face') } else if(S.watch === 'timer' && !S.timer.run && !S.sw.run){ showWatch('face') }
+  dots();
+});
+function dots(){ document.querySelectorAll('.wdots button').forEach(b => b.classList.toggle('on', b.dataset.w === S.watch)) }
+function pulseWatch(){ const w = $('watch'); w.animate([{ boxShadow:'0 0 0 14px #1d1f24,0 0 0 16px #33363d,0 0 0 26px rgba(139,164,238,.5)' }, { boxShadow:'0 0 0 14px #1d1f24,0 0 0 16px #33363d,0 0 0 40px rgba(139,164,238,0)' }], { duration:900 }) }
+
+/* ---------- Klingeln: beide Geräte, Aus/Schlummern stoppt beide ---------- */
+function ring(a){
+  S.ring = a; const t = a.h + ':' + two(a.m);
+  $('rpName').textContent = a.name; $('rpTime').textContent = t; $('rpSnz').textContent = 'Schlummern · ' + a.snz + ' Min.';
+  $('wrName').textContent = a.name; $('wrTime').textContent = t;
+  $('ringp').classList.add('on'); showWatch('ring'); sync('Handy und Uhr klingeln gleichzeitig.');
+}
+function stopRing(how, where){
+  if(!S.ring) return; const a = S.ring; S.ring = null;
+  $('ringp').classList.remove('on'); showWatch('face'); dots();
+  sync(how === 'off' ? `Auf ${where} ausgeschaltet – das andere Gerät ist auch still.` : `Auf ${where} geschlummert – beide klingeln in ${a.snz} Min. wieder.`);
+}
+$('rpOff').onclick = () => stopRing('off', 'dem Handy'); $('rpSnz').onclick = () => stopRing('snz', 'dem Handy');
+$('wrOff').onclick = e => { e.stopPropagation(); stopRing('off', 'der Uhr') }; $('wrSnz').onclick = e => { e.stopPropagation(); stopRing('snz', 'der Uhr') };
+$('testRing').onclick = () => { const n = nextAlarm(); ring(n ? n.a : S.alarms[0] || { name:'Wecker', h:7, m:0, snz:10 }) };
+$('reset').onclick = () => { $('ringp').classList.remove('on'); closeEdit(); S = START(); showWatch('face'); dots(); render(); sync('Vorschau zurückgesetzt.') };
+
+/* ---------- Hell / Dunkel ---------- */
+$('theme').onclick = () => { const l = document.documentElement.dataset.theme !== 'light'; document.documentElement.dataset.theme = l ? 'light' : 'dark'; $('theme').textContent = l ? '☾ Dunkel' : '☀︎ Hell' };
+
+/* ---------- Takt ---------- */
+function tick(now){
+  const dt = (now - last) / 1000; last = now;
+  const t = S.timer, w = S.sw;
+  if(t.run){ t.left -= dt; if(t.left <= 0){ t.left = 0; t.run = false; sync('Timer abgelaufen – Handy und Uhr melden sich.'); if(S.tab === 'timer') render() } }
+  if(w.run) w.ms += dt * 1000;
+  if(S.tab === 'timer'){ const a = $('tRing'); if(a){ a.style.strokeDashoffset = C * (1 - t.left / t.total); $('tRingT').textContent = fmtT(t.left) } }
+  if(S.tab === 'stop'){ const a = $('sRing'); if(a){ a.style.strokeDashoffset = C * (1 - (w.ms / 60000) % 1); $('sRingT').textContent = fmtS(w.ms) } }
+  if(S.watch === 'timer'){
+    const useT = t.run || (!w.run && t.left < t.total);
+    $('wtLbl').textContent = useT ? (t.label || 'Timer') : 'Stoppuhr';
+    $('wtBig').textContent = useT ? fmtT(t.left) : fmtS(w.ms).slice(0, 5);
+    $('wtArc').style.strokeDashoffset = 867 * (useT ? 1 - t.left / t.total : 1 - (w.ms / 60000) % 1);
+  }
+  requestAnimationFrame(tick);
+}
+function clock(){
+  const d = new Date();
+  $('sbTime').textContent = two(d.getHours()) + ':' + two(d.getMinutes());
+  $('wTime').textContent = d.getHours() + ':' + two(d.getMinutes());
+  $('wDate').textContent = d.toLocaleDateString('de-DE', { weekday:'short', day:'numeric', month:'long' });
+  if(S.tab === 'world') tickWorld();
+  if(S.tab === 'alarm' && !S.edit){ const top = document.querySelector('.top'); const n = nextAlarm(); if(top) top.firstChild.textContent = n ? 'Wecker in ' + inText(n.t) : 'Kein Wecker aktiv' }
+}
+render(); renderWatch(); clock(); setInterval(clock, 15000); requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

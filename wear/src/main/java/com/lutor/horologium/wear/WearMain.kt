@@ -135,8 +135,15 @@ class WearMainActivity : ComponentActivity() {
         lifecycle.addObserver(androidx.wear.ambient.AmbientLifecycleObserver(this, object : androidx.wear.ambient.AmbientLifecycleObserver.AmbientLifecycleCallback {
             override fun onEnterAmbient(ambientDetails: androidx.wear.ambient.AmbientLifecycleObserver.AmbientDetails) {
                 Ambient.on.value = true
-                // Nur ein laufender Timer / eine laufende Stoppuhr bleibt im Ruhezustand sichtbar – sonst zurück zum Zifferblatt (spart Akku)
-                if (!Ambient.handled.value) moveTaskToBack(true)
+                // Läuft ein Timer oder die Stoppuhr, bleibt genau diese Ansicht gedimmt stehen, bis er klingelt.
+                // Sonst zurück zum Zifferblatt (spart Akku).
+                val t = com.lutor.horologium.shared.TimerLogic.state.value
+                val sw = com.lutor.horologium.shared.StopwatchLogic.state.value
+                when {
+                    t.running || t.paused -> { if (!Ambient.handled.value) openTab.value = "timer" }
+                    sw.running -> { if (!Ambient.handled.value) openTab.value = "stopwatch" }
+                    else -> moveTaskToBack(true)
+                }
             }
             override fun onUpdateAmbient() { Ambient.tick.intValue++ }
             override fun onExitAmbient() { Ambient.on.value = false }

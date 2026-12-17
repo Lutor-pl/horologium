@@ -35,6 +35,8 @@ class WearApp : Application() {
         Notif.ensure(this)
         Store.get(this)
         TimerLogic.restore(this)
+        com.lutor.horologium.shared.StopwatchLogic.load(this)
+        WearOngoing.start(this)
         Scheduler.rescheduleAll(this)
         // Tonliste der Uhr abseits des Hauptthreads einlesen (RingtoneManager ist langsam).
         Thread({ runCatching { Tones.publishLocal(this) } }, "horo-tones").apply { priority = Thread.MIN_PRIORITY }.start()

@@ -8,7 +8,7 @@ Developed by **Lutor** · © 2026 Lutor
 
 ![Overview](docs/uebersicht-bereiche.png)
 
-▶ **[Try the preview in your browser](https://lutor-pl.github.io/horologium/web/demo.html)** – phone and watch side by side, with made-up alarms. Source: [`web/demo.html`](web/demo.html)
+▶ **[Try the preview in your browser](https://lutor-pl.github.io/horologium/web/demo.html)** – phone app, watch app and watch face in the new design, with made-up alarms. Source: [`web/demo.html`](web/demo.html)
 
 📖 **[Detailed guide with pictures, installation and all ADB commands](docs/Anleitung.md)** (German)
 

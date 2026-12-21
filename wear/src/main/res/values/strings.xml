@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Horologium</string>
+    <string name="complication_next_alarm">Nächster Wecker</string>
 </resources>

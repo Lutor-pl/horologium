@@ -5,3 +5,6 @@
 -keepattributes *Annotation*, InnerClasses, Signature
 -dontwarn org.slf4j.**
 -dontwarn com.google.errorprone.annotations.**
+
+# Bettmodus-Test arbeitet per Reflexion mit dem Wear SDK
+-dontwarn com.google.wear.**

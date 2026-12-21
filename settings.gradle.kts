@@ -19,4 +19,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "horologium"
-include(":shared", ":mobile", ":wear")
+include(":shared", ":mobile", ":wear", ":watchface")

@@ -12,7 +12,16 @@ object Vib {
     const val SANFT = 0
     const val MITTEL = 1
     const val STARK = 2
-    fun label(v: Int) = when (v) { SANFT -> T("Sanft"); MITTEL -> T("Mittel"); else -> T("Stark") }
+    const val ANSTEIGEND = 3
+    val ALL = listOf(SANFT, MITTEL, STARK, ANSTEIGEND)
+    fun label(v: Int) = when (v) { SANFT -> T("Sanft"); MITTEL -> T("Mittel"); ANSTEIGEND -> T("Ansteigend"); else -> T("Stark") }
+}
+
+/** Eigene Töne von Horologium (liegen in der App, auf Handy und Watch). */
+object OwnTone {
+    const val HEART = "horologium:herzschlag"
+    fun isOwn(s: String?) = s?.startsWith("horologium:") == true
+    fun title(s: String?) = when (s) { HEART -> T("Herzschlag"); else -> null }
 }
 
 /**
@@ -57,6 +66,14 @@ data class SleepState(
     val updatedAt: Long = 0L,
 )
 
+/** Aussehen, das Handy und Watch teilen: Akzentfarbe (ARGB, 0 = Systemfarbe/Orange auf der Watch). */
+@Serializable
+data class UiState(val accent: Long = 0xFFFF8C32, val accentKey: String = "orange", val updatedAt: Long = 0L)
+
+/** Eine Nacht: im Bett ab [bed] bis [up] (Wanduhrzeit in ms). */
+@Serializable
+data class Night(val bed: Long, val up: Long)
+
 @Serializable
 data class WorldCity(val zone: String, val name: String)
 
@@ -75,6 +92,8 @@ data class SyncState(
     val alarms: List<Alarm> = emptyList(),
     val sleep: SleepState = SleepState(),
     val cities: CityList = CityList(),
+    val ui: UiState = UiState(),
+    val nights: List<Night> = emptyList(),
     val sentAt: Long = System.currentTimeMillis(),
     val sender: String = "",
 )

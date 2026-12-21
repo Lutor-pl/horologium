@@ -5,6 +5,7 @@
 package com.lutor.horologium.mobile
 
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import com.lutor.horologium.shared.T
 import android.app.KeyguardManager
@@ -57,27 +58,18 @@ class RingActivity : ComponentActivity() {
         } else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
+            UiMode.load(this)
             HoroTheme {
                 val st by RingService.ringing.collectAsStateWithLifecycle()
-                LaunchedEffect(st) { if (st == null) { kotlinx.coroutines.delay(4000); if (RingService.ringing.value == null) finish() } }
-                val s = st ?: return@HoroTheme
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Icon(Icons.Outlined.NotificationsActive, null, tint = cs.primary, modifier = Modifier.size(40.dp))
-                        Spacer(Modifier.height(10.dp))
-                        Text(s.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = cs.primary, maxLines = 1, modifier = Modifier.basicMarquee())
-                        Text(if (s.kind == Scheduler.KIND_TIMER) "0:00" else s.time, fontSize = 96.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(if (s.kind == Scheduler.KIND_TIMER) s.subtitle else T("Guten Morgen") + " · " + s.subtitle, color = cs.onSurfaceVariant, fontSize = 16.sp, maxLines = 1, modifier = Modifier.basicMarquee())
-                        Spacer(Modifier.height(48.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            if (s.kind != Scheduler.KIND_TIMER) FilledTonalButton(onClick = { RingService.snooze(this@RingActivity) }, modifier = Modifier.width(150.dp).height(64.dp), shape = RoundedCornerShape(32.dp)) {
-                                Text(T("Schlummern"), fontSize = 17.sp, maxLines = 1, modifier = Modifier.basicMarquee())
-                            }
-                            Button(onClick = { RingService.dismiss(this@RingActivity) }, modifier = Modifier.width(150.dp).height(64.dp), shape = RoundedCornerShape(32.dp)) {
-                                Text(T("Aus"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
+                LaunchedEffect(st) { if (st == null) { kotlinx.coroutines.delay(2500); if (RingService.ringing.value == null) finish() } }
+                val s = st
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.takeIf { hc.dark } ?: hc.bg)) {
+                    if (s != null) RingScreenC(s, onDismiss = { RingService.dismiss(this@RingActivity) }, onSnooze = { m ->
+                        RingService.snoozeMinutes = m; RingService.snooze(this@RingActivity)
+                    }, onPlusMinute = {
+                        RingService.dismiss(this@RingActivity)
+                        TimerLogic.setTotal(this@RingActivity, 60_000L); TimerLogic.start(this@RingActivity)
+                    }, onGone = { finish() })
                 }
             }
         }

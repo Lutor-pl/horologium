@@ -61,6 +61,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 dependencies {
     implementation(project(":shared"))
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    implementation("androidx.health.connect:connect-client:1.1.0")
     implementation(platform("androidx.compose:compose-bom:2025.09.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")

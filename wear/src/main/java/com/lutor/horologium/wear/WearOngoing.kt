@@ -53,7 +53,7 @@ object WearOngoing {
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setContentIntent(touch)
         OngoingActivity.Builder(ctx, id, b)
-            .setStaticIcon(R.drawable.ic_stat_horologium)
+            .setStaticIcon(R.drawable.ic_ongoing_arc)
             .setTouchIntent(touch)
             .setStatus(status)
             .build().apply(ctx)

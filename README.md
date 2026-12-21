@@ -83,6 +83,13 @@ In the commands, replace **`YOUR-IP-ADDRESS`** and **`PORT`** with the values fr
    adb -s YOUR-IP-ADDRESS:PORT shell appops set com.lutor.horologium SYSTEM_ALERT_WINDOW allow
    ```
 
+### Watch face (optional)
+A separate watch face package in the Watch Face Format – big time, date, two arcs at the top and bottom with progress bars, a round tile below the time and pulsing seconds. Install it like the watch app (watch already connected, see above):
+```
+adb -s YOUR-IP-ADDRESS:PORT install -r YOUR-FOLDER/Horologium-Zifferblatt.apk
+```
+Then on the watch: press and hold the current watch face, swipe to **Horologium** (or *Add watch face* → Horologium) and tap it. Via **Edit** you choose the accent colour, the colour of the time and what the arcs and the tile show (e.g. heart rate, steps, battery, sunrise/sunset).
+
 ### Check the version
 ```
 adb -d shell dumpsys package com.lutor.horologium | grep versionCode

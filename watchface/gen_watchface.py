@@ -209,9 +209,7 @@ def time_block(color, colon, name, ambient):
     a(f'      <DigitalClock x="8" y="0" width="185" height="{TH}">')
     a(f'        <TimeText x="0" y="0" width="185" height="{TH}" format="hh" hourFormat="SYNC_TO_DEVICE" align="END"><Font family="{FONT_L}" size="{FS}" color="{color}"/></TimeText>')
     a('      </DigitalClock>')
-    # Doppelpunkt pocht wie ein Herz (ruhiges „ba-dum“ alle 2 Sekunden); im Standby ruhig
-    beat = ('' if ambient else
-        '<Transform target="alpha" value="clamp(110 + 145 * (clamp(1 - abs((([SECOND] % 2) * 1000 + [MILLISECOND]) - 180) / 180, 0, 1) + 0.7 * clamp(1 - abs((([SECOND] % 2) * 1000 + [MILLISECOND]) - 620) / 220, 0, 1)), 0, 255)"/>')
+    beat = ''   # Doppelpunkt ruhig (Strom sparen); den Takt zeigen jetzt die Sekunden
     a(f'      <PartText x="193" y="0" width="40" height="{TH-14}">{beat}<Text align="CENTER"><Font family="{FONT_L}" size="{FS}" color="{colon}">:</Font></Text></PartText>')
     a(f'      <DigitalClock x="233" y="0" width="185" height="{TH}">')
     a(f'        <TimeText x="0" y="0" width="185" height="{TH}" format="mm" align="START"><Font family="{FONT_L}" size="{FS}" color="{color}"/></TimeText>')
@@ -236,9 +234,13 @@ a('    </Group>')
 SY, SH = 186, 64   # rechts auf 3 Uhr, auf Höhe der Uhrzeit
 a(f'    <Group name="sekunden" x="0" y="0" width="{W}" height="{W}">')
 hide_ambient('      ')
+# Takt: Sekunden jede Sekunde abwechselnd hell/gedimmt – nur 1x pro Sekunde neu zeichnen (sparsam)
+a(f'      <Group name="sek_takt" x="0" y="0" width="{W}" height="{W}">')
+a('        <Transform target="alpha" value="255 - ([SECOND] % 2) * 110"/>')
 a(f'      <DigitalClock x="386" y="{SY}" width="60" height="{SH}">')
 a(f'        <TimeText x="0" y="0" width="60" height="{SH}" format="ss" align="CENTER"><Font family="{FONT_L}" size="46" color="[CONFIGURATION.tc.0]"/></TimeText>')
 a('      </DigitalClock>')
+a('      </Group>')
 a('    </Group>')
 
 a('  </Scene>')

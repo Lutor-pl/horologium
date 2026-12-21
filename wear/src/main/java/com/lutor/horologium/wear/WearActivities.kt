@@ -78,83 +78,11 @@ class WearRingActivity : ComponentActivity() {
                     LaunchedEffect(Unit) { delay(4000); if (RingService.ringing.value == null) finish() }
                     return@WearTheme
                 }
-                RingScreen(s.kind == Scheduler.KIND_TIMER, if (s.kind == Scheduler.KIND_TIMER) T("Timer abgelaufen") else s.title,
-                    if (s.kind == Scheduler.KIND_TIMER) "0:00" else s.time,
-                    onOff = { RingService.dismiss(this@WearRingActivity) }, onSnooze = { RingService.snooze(this@WearRingActivity) })
+                if (s.kind == Scheduler.KIND_TIMER) TimeUpScreen(this@WearRingActivity)
+                else AlarmRingScreen(this@WearRingActivity, s.title, s.time)
             }
         }
     }
 }
 
 
-/**
- * Klingel-Bildschirm (Entwurf „Vorschlag 3“): Name und Uhrzeit oben, großer „Aus“-Knopf, der sich seitlich
- * an den runden Rand schmiegt, darunter ein roter „Schlummern“-Knopf mit Abstand zum Rand.
- * Alle Maße relativ zur Display-Größe, damit es auf jeder Uhr passt.
- */
-@androidx.compose.runtime.Composable
-fun RingScreen(isTimer: Boolean, title: String, time: String, onOff: () -> Unit, onSnooze: () -> Unit) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-        val w = minOf(maxWidth, maxHeight)
-        val d = androidx.compose.ui.platform.LocalDensity.current
-        fun sp(f: Float) = with(d) { (w * f).toSp() }
-        val cs = MaterialTheme.colorScheme
-        // Name + Uhrzeit
-        Column(Modifier.fillMaxWidth().padding(top = w * 0.115f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, color = W.muted, fontSize = sp(0.046f), fontWeight = FontWeight.Bold,
-                maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(0.6f).basicMarquee())
-            Text(time, color = androidx.compose.ui.graphics.Color(0xFFF2F2F2), fontSize = sp(0.118f), fontWeight = FontWeight.ExtraBold, lineHeight = sp(0.125f))
-        }
-        // „Aus“: fast volle Breite, stark gerundet → folgt seitlich der runden Uhr
-        Box(Modifier.align(Alignment.TopCenter).padding(top = w * 0.38f).width(w * 0.95f).height(w * 0.345f)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)).background(cs.primary).clickable(onClick = onOff),
-            contentAlignment = Alignment.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WIcon(Icons.Filled.Close, null, tint = cs.onPrimary, modifier = Modifier.size(w * 0.12f))
-                Spacer(Modifier.width(w * 0.03f))
-                Text(T("Aus"), color = cs.onPrimary, fontSize = sp(0.12f), fontWeight = FontWeight.ExtraBold)
-            }
-        }
-        // „Schlummern“: rot, folgt unten dem runden Rand (gleichmäßiger Abstand), alle Ecken gerundet
-        if (!isTimer) Box(Modifier.align(Alignment.TopCenter).padding(top = w * SNOOZE_TOP).width(w).height(w * (1f - SNOOZE_TOP))
-            .clip(SnoozeShape).background(androidx.compose.ui.graphics.Color(0xFFC9473F)).clickable(onClick = onSnooze),
-            contentAlignment = Alignment.TopCenter) {
-            Text(T("Schlummern"), color = androidx.compose.ui.graphics.Color.White, fontSize = sp(0.05f), fontWeight = FontWeight.ExtraBold,
-                maxLines = 1, modifier = Modifier.padding(top = w * 0.045f))
-        }
-    }
-}
-
-
-
-
-private const val SNOOZE_TOP = 0.758f
-
-/**
- * Form der Schlummern-Taste, berechnet für ein rundes Display: Unterkante = Kreisbogen parallel zum Rand,
- * Übergänge zu den Seiten und obere Ecken weich gerundet. Die Box ist so breit wie das Display und reicht
- * von SNOOZE_TOP bis ganz nach unten.
- */
-private val SnoozeShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
-    val d = size.width                        // Display-Durchmesser
-    val top = d * SNOOZE_TOP                  // Abstand Box-Oberkante zur Display-Oberkante
-    val cx = d / 2f; val cy = d / 2f - top    // Kreismitte in Box-Koordinaten
-    val r = d / 2f - d * 0.032f               // Rand-Abstand
-    val xl = d * 0.19f; val xr = d - xl
-    val rt = d * 0.059f; val f = d * 0.043f
-    val yi = cy + kotlin.math.sqrt(r * r - (xr - cx) * (xr - cx))
-    val th = kotlin.math.atan2(yi - cy, xr - cx); val dl = f / r
-    val ex = cx + r * kotlin.math.cos(th + dl); val ey = cy + r * kotlin.math.sin(th + dl)
-    val lx = cx + r * kotlin.math.cos(Math.PI.toFloat() - th - dl); val ly = cy + r * kotlin.math.sin(Math.PI.toFloat() - th - dl)
-    val start = Math.toDegrees((th + dl).toDouble()).toFloat()
-    val sweep = Math.toDegrees((Math.PI - 2 * th - 2 * dl)).toFloat()
-    moveTo(xl + rt, 0f); lineTo(xr - rt, 0f)
-    quadraticTo(xr, 0f, xr, rt)
-    lineTo(xr, yi - f)
-    quadraticTo(xr, yi, ex, ey)
-    arcTo(androidx.compose.ui.geometry.Rect(cx - r, cy - r, cx + r, cy + r), start, sweep, false)
-    quadraticTo(xl, yi, xl, yi - f)
-    lineTo(xl, rt)
-    quadraticTo(xl, 0f, xl + rt, 0f)
-    close()
-}

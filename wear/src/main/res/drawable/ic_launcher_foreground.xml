@@ -1,9 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Ring mit Lücke oben (Horologium, Zeiger 6:15) -->
-    <path android:pathData="M60,28.7A26,26 0,1 1,48 28.7" android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:fillColor="#00000000"/>
-    <path android:pathData="M54,54l-1.5,11.8" android:strokeColor="#8BA4EE" android:strokeWidth="5" android:strokeLineCap="round"/>
-    <path android:pathData="M54,54H70" android:strokeColor="#FF8A3D" android:strokeWidth="5" android:strokeLineCap="round"/>
-    <path android:pathData="M54,28m-4.8,0a4.8,4.8 0,1 1,9.6 0a4.8,4.8 0,1 1,-9.6 0" android:fillColor="#8BA4EE"/>
-    <path android:pathData="M54,54m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" android:fillColor="#FFFFFF"/>
+    <!-- Horologium: Herzschlag-Linie mit dem orangen Doppelpunkt -->
+    <path android:pathData="M28.08,54.0 L41.76,54.0 L46.08,45.36 L50.4,62.64 L54.0,54.0 L57.6,54.0 L61.92,39.6 L66.24,68.4 L69.84,54.0 L79.92,54.0" android:strokeColor="#5AE8EAF2" android:strokeWidth="1.8" android:strokeLineJoin="round" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M47.088,45.36 a6.912000000000001,6.912000000000001 0 1,0 13.824000000000002,0 a6.912000000000001,6.912000000000001 0 1,0 -13.824000000000002,0" android:fillColor="#33FF8C32"/>
+    <path android:pathData="M47.088,62.64 a6.912000000000001,6.912000000000001 0 1,0 13.824000000000002,0 a6.912000000000001,6.912000000000001 0 1,0 -13.824000000000002,0" android:fillColor="#33FF8C32"/>
+    <path android:pathData="M49.68,45.36 a4.32,4.32 0 1,0 8.64,0 a4.32,4.32 0 1,0 -8.64,0" android:fillColor="#FF8C32"/>
+    <path android:pathData="M49.68,62.64 a4.32,4.32 0 1,0 8.64,0 a4.32,4.32 0 1,0 -8.64,0" android:fillColor="#FF8C32"/>
 </vector>

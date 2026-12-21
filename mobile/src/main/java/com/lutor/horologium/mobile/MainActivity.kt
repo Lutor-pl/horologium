@@ -4,6 +4,18 @@
  */
 package com.lutor.horologium.mobile
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.clipToBounds
+
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Spacer
@@ -82,14 +94,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        UiMode.load(this)
         openExtra.value = intent?.getStringExtra("open")
         setContent {
-            val store = Store.get(this)
-            var dynamic by remember { mutableStateOf(store.getBool("dynamicColor", true)) }
-            HoroTheme(dynamic = dynamic) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    HoroRoot(openExtra.value, dynamic) { dynamic = it; store.putBool("dynamicColor", it) }
-                }
+            HoroTheme {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(hc.bg)) { HoroRoot(openExtra.value) }
             }
         }
     }
@@ -100,14 +109,19 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable
-fun HoroRoot(open: String?, dynamic: Boolean, setDynamic: (Boolean) -> Unit) {
-    val ctx = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf(Tab.WECKER) }
-    var route by rememberSaveable(stateSaver = RouteSaver) { mutableStateOf<Route?>(null) }
-    var settings by remember { mutableStateOf(false) }
-    LaunchedEffect(open) { when (open) { "sleep" -> tab = Tab.SCHLAF; "sync" -> tab = Tab.WECKER; "timer" -> tab = Tab.TIMER } }
+private val TABS = listOf(Tab.WECKER, Tab.TIMER, Tab.STOPPUHR, Tab.WELTZEIT, Tab.SCHLAF)
 
+@Composable
+fun HoroRoot(open: String?) {
+    val ctx = LocalContext.current
+    val pager = androidx.compose.foundation.pager.rememberPagerState { TABS.size }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var route by rememberSaveable(stateSaver = RouteSaver) { mutableStateOf<Route?>(null) }
+    var settings by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(open) {
+        val t = when (open) { "sleep" -> Tab.SCHLAF; "timer" -> Tab.TIMER; "sync" -> Tab.WECKER; else -> null }
+        if (t != null) pager.scrollToPage(TABS.indexOf(t))
+    }
     // Benachrichtigungen (Android 13+) einmalig anfragen
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
@@ -115,120 +129,76 @@ fun HoroRoot(open: String?, dynamic: Boolean, setDynamic: (Boolean) -> Unit) {
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
+    val tick = rememberTick()
 
-    val r = route
-    // Unterkante der Zeile „Wecker in …“ – bis dahin fährt das Bearbeiten-Fenster hoch
-    var headerBottom by remember { mutableStateOf(0f) }
-    val density = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-    NavigationSuiteScaffold(
-        navigationSuiteItems = {
-            for (t in Tab.entries) item(
-                selected = tab == t,
-                onClick = { tab = t },
-                icon = {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            // Seiten: seitlich wischen = Wecker ↔ Timer ↔ Stoppuhr ↔ Weltzeit ↔ Schlaf
+            androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = 1) { page ->
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxHeight().then(if (TABS[page] == Tab.WELTZEIT) Modifier.fillMaxWidth() else Modifier.widthIn(max = 640.dp))) {
+                        when (TABS[page]) {
+                            Tab.WECKER -> AlarmsPage(onEdit = { route = Route.Edit(it) }, onSettings = { settings = true })
+                            Tab.TIMER -> TimerPage()
+                            Tab.STOPPUHR -> StopwatchPage()
+                            Tab.WELTZEIT -> WorldPage()
+                            Tab.SCHLAF -> SleepPage()
+                        }
+                    }
+                }
+            }
+            // Leiste unten: nur Symbole
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().height(64.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                TABS.forEachIndexed { i, t ->
+                    val on = pager.currentPage == i
                     Icon(when (t) {
                         Tab.WECKER -> Icons.Outlined.Alarm
-                        Tab.WELTZEIT -> Icons.Outlined.Public
                         Tab.TIMER -> Icons.Outlined.HourglassEmpty
                         Tab.STOPPUHR -> Icons.Outlined.Timer
+                        Tab.WELTZEIT -> Icons.Outlined.Public
                         Tab.SCHLAF -> Icons.Outlined.Bedtime
-                    }, t.label, modifier = Modifier.size(30.dp))   // ohne Beschriftung, dafür größere Symbole
-                },
-                label = null,
-                alwaysShowLabel = false,
-            )
-        },
-    ) {
-        when (tab) {
-            Tab.WECKER -> AlarmsScreen(onEdit = { route = Route.Edit(it) }, onSettings = { settings = true }, onHeaderBottom = { headerBottom = it })
-            Tab.WELTZEIT -> WorldScreen()
-            Tab.TIMER -> TimerScreen()
-            Tab.STOPPUHR -> StopwatchScreen()
-            Tab.SCHLAF -> SleepScreen()
+                    }, t.label, tint = if (on) hc.acc else hc.mut,
+                        modifier = Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape).tap { scope.launch { pager.animateScrollToPage(i) }; tick() }.padding(13.dp))
+                }
+            }
         }
-    }
-    if (r is Route.Edit) {
-        val top = if (headerBottom > 0f) with(density) { headerBottom.toDp() } + 6.dp else 110.dp
-        // key: ein anderer Wecker startet ein frisches Fenster
-        androidx.compose.runtime.key(r.id) { EditorSheet(r.id, top, onClose = { route = null }) }
-    }
-    }
-    if (settings) SettingsSheet(dynamic, setDynamic) { settings = false }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsSheet(dynamic: Boolean, setDynamic: (Boolean) -> Unit, onClose: () -> Unit) {
-    val ctx = LocalContext.current
-    val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
-    var about by remember { mutableStateOf(false) }
-    if (about) androidx.compose.material3.AlertDialog(
-        onDismissRequest = { about = false },
-        icon = {
-            // App-Icon (Vordergrund auf blauem Kreis – adaptive Icons lassen sich nicht direkt zeichnen)
-            androidx.compose.foundation.layout.Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(0xFF293D7A))) {
-                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+        // Wecker bearbeiten: von unten
+        val r = route
+        androidx.compose.animation.AnimatedVisibility(r != null, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x88000000)).tap { route = null })
+        }
+        androidx.compose.animation.AnimatedVisibility(r != null,
+            enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(380)) { it },
+            exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(300)) { it }) {
+            var last by remember { mutableStateOf<Route.Edit?>(null) }
+            if (r is Route.Edit) last = r
+            val e = last ?: return@AnimatedVisibility
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 26.dp), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().widthIn(max = 640.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(hc.sheet).tap { }.navigationBarsPadding()) {
+                    androidx.compose.runtime.key(e.id) { EditorC(e.id, onClose = { route = null }) }
+                }
             }
-        },
-        title = { Text("Horologium") },
-        text = {
-            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Text(T("Entwickelt von Lutor"), style = MaterialTheme.typography.bodyLarge)
-                Text(T("Version %s", version), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        // Einstellungen: ganze Seite von rechts, nach rechts wischen = zurück
+        androidx.compose.animation.AnimatedVisibility(settings,
+            enter = androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(320)) { it },
+            exit = androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(280)) { it }) {
+            var dx by remember { mutableStateOf(0f) }
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val w = constraints.maxWidth.toFloat()
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()
+                    .offset { androidx.compose.ui.unit.IntOffset(dx.toInt(), 0) }
+                    .background(hc.sheet)
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures(onDragEnd = { if (dx > w * 0.25f) { settings = false }; dx = 0f }, onDragCancel = { dx = 0f }) { ch, d ->
+                            dx = (dx + d).coerceAtLeast(0f); if (dx > 0f) ch.consume()
+                        }
+                    }
+                    .statusBarsPadding().navigationBarsPadding()) {
+                    SettingsPage(onClose = { settings = false })
+                }
             }
-        },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { about = false }) { Text(T("Schließen")) } },
-    )
-    // Öffnet direkt in voller Inhaltshöhe (kein Zwischenzustand, der beim Hochwischen springt/zittert)
-    // und bleibt höchstens 80 % hoch – die Anzeige „Wecker in …“ oben bleibt sichtbar.
-    val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.8f).dp
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().heightIn(max = maxH).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(TileGap)) {
-            Text(T("Einstellungen"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp))
-            // Gruppierte Kacheln wie im Editor
-            val rows = mutableListOf<@Composable (androidx.compose.ui.graphics.Shape) -> Unit>()
-            rows += { sh -> SettingRow(T("Systemfarbe verwenden"), if (Build.VERSION.SDK_INT >= 31) T("Farben aus Android übernehmen (sonst Blau)") else T("Ab Android 12 verfügbar – es gilt Blau"),
-                shape = sh, trailing = { Switch(checked = dynamic && Build.VERSION.SDK_INT >= 31, onCheckedChange = setDynamic, enabled = Build.VERSION.SDK_INT >= 31) }) }
-            if (!Scheduler.canExact(ctx)) rows += { sh -> SettingRow(T("Genaue Wecker erlauben"), T("Nötig, damit Wecker pünktlich klingeln"), shape = sh, onClick = {
-                ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName)))
-            }) }
-            if (Build.VERSION.SDK_INT >= 34 && !ctx.getSystemService(NotificationManager::class.java).canUseFullScreenIntent())
-                rows += { sh -> SettingRow(T("Wecker im Vollbild anzeigen"), T("Damit der Wecker auch bei gesperrtem Bildschirm erscheint"), shape = sh, onClick = {
-                    ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + ctx.packageName)))
-                }) }
-            rows += { sh -> SettingRow(T("Benachrichtigungen"), T("Wecker, Timer und Erinnerungen"), shape = sh, onClick = {
-                ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
-            }) }
-            Spacer(Modifier.height(8.dp))
-            rows.forEachIndexed { i, row -> row(groupShape(i, rows.size)) }
-            OtherClockApps()
-            // „Über Horologium“ als Knopf – die Angaben stehen in einem eigenen Fenster
-            Spacer(Modifier.height(10.dp))
-            SettingRow(T("Über Horologium"), onClick = { about = true }, shape = groupShape(0, 1))
-            Spacer(Modifier.height(28.dp))
         }
     }
 }
 
-/** Andere installierte Uhr-Apps (z. B. Samsung Uhr, Google Uhr) – Abkürzung zum Deaktivieren. */
-@Composable
-fun OtherClockApps() {
-    val ctx = LocalContext.current
-    val apps = remember {
-        val pm = ctx.packageManager
-        val q = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
-        val found = if (Build.VERSION.SDK_INT >= 33) pm.queryIntentActivities(q, PackageManager.ResolveInfoFlags.of(0)) else @Suppress("DEPRECATION") pm.queryIntentActivities(q, 0)
-        found.map { it.activityInfo.packageName }.distinct().filter { it != ctx.packageName }
-            .map { pkg -> pkg to runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg) }
-    }
-    if (apps.isEmpty()) return
-    Spacer(Modifier.height(10.dp))
-    Text(T("Andere Wecker-Apps"), color = MaterialTheme.colorScheme.primary, fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp),
-        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
-    Text(T("Damit Sprachbefehle wie „Stell einen Wecker“ bei Horologium landen, kannst du andere Uhr-Apps deaktivieren. Übertrage vorher deine Wecker!"),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 14.dp, end = 8.dp, bottom = 6.dp))
-    apps.forEachIndexed { i, (pkg, label) -> SettingRow(label, T("Tippen → „Deaktivieren“"), shape = groupShape(i, apps.size), onClick = {
-        ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
-    }) }
-}

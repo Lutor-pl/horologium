@@ -35,17 +35,33 @@ import java.io.File
  * - Gesamtzustand als DataItem (wird von Google Play-Diensten zugestellt, auch verspätet).
  * - Gegenstelle bestätigt per Nachricht (ACK). Bleibt die Bestätigung aus, erscheint ein Hinweis.
  */
+/** Handy-Einstellung „Mit Smartwatch abgleichen“ – aus = kein Abgleich, keine Hinweise, kein Google-Health-Schlaf. */
+object WatchPref {
+    private fun p(ctx: Context) = ctx.applicationContext.getSharedPreferences("horo_watch", Context.MODE_PRIVATE)
+    fun on(ctx: Context): Boolean = Platform.isWatch || p(ctx).getBoolean("on", true)
+    fun set(ctx: Context, on: Boolean) {
+        p(ctx).edit().putBoolean("on", on).apply()
+        val store = Store.get(ctx)
+        if (on) SyncManager.push(ctx) else {
+            store.markAcked()   // offene Änderungen und Fehlerhinweis verwerfen
+            runCatching { ctx.getSystemService(android.app.NotificationManager::class.java).cancel(Notif.ID_SYNC) }
+        }
+    }
+}
+
 object SyncManager {
     private const val TAG = "HoroSync"
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun push(ctx: Context) {
+        if (!WatchPref.on(ctx)) return
         val app = ctx.applicationContext
         scope.launch { pushNow(app) }
     }
 
     /** @return true, wenn die Gegenstelle erreichbar war. */
     suspend fun pushNow(ctx: Context): Boolean {
+        if (!WatchPref.on(ctx)) return false
         val store = Store.get(ctx)
         return runCatching {
             val me = Wearable.getNodeClient(ctx).localNode.await().id
@@ -91,6 +107,7 @@ object SyncManager {
     }
 
     fun sendDismiss(ctx: Context, id: String, snooze: Boolean) = scope.launch {
+        if (!WatchPref.on(ctx)) return@launch
         runCatching {
             val payload = ((if (snooze) "S:" else "D:") + id).toByteArray()
             for (n in Wearable.getNodeClient(ctx).connectedNodes.await())
@@ -99,6 +116,7 @@ object SyncManager {
     }
 
     fun sendPreview(ctx: Context, uri: String?) = scope.launch {
+        if (!WatchPref.on(ctx)) return@launch
         runCatching {
             for (n in Wearable.getNodeClient(ctx).connectedNodes.await())
                 Wearable.getMessageClient(ctx).sendMessage(n.id, Paths.MSG_PREVIEW, (uri ?: "").toByteArray()).await()
@@ -107,6 +125,7 @@ object SyncManager {
 
     /** Timer-Stand ans andere Gerät senden. */
     fun sendTimer(ctx: Context, json: String) = scope.launch {
+        if (!WatchPref.on(ctx)) return@launch
         runCatching {
             for (n in Wearable.getNodeClient(ctx).connectedNodes.await())
                 Wearable.getMessageClient(ctx).sendMessage(n.id, Paths.MSG_TIMER, json.toByteArray()).await()
@@ -115,6 +134,7 @@ object SyncManager {
 
     /** Handy → Watch: einen übertragenen Ton auf der Watch löschen. */
     fun sendDeleteTone(ctx: Context, fileName: String) = scope.launch {
+        if (!WatchPref.on(ctx)) return@launch
         runCatching {
             for (n in Wearable.getNodeClient(ctx).connectedNodes.await())
                 Wearable.getMessageClient(ctx).sendMessage(n.id, Paths.MSG_DELETE_TONE, fileName.toByteArray()).await()
@@ -123,6 +143,7 @@ object SyncManager {
 
     /** Watch: verfügbare Wecktöne ans Handy melden. */
     fun publishTones(ctx: Context, tones: ToneList) = scope.launch {
+        if (!WatchPref.on(ctx)) return@launch
         runCatching {
             val req = PutDataMapRequest.create(Paths.TONES).apply {
                 dataMap.putString("json", HJson.encodeToString(ToneList.serializer(), tones))
@@ -146,7 +167,7 @@ object SyncManager {
 class SyncCheckReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val store = Store.get(ctx)
-        if (!store.sync.value.pending) return
+        if (!store.sync.value.pending || !WatchPref.on(ctx)) return
         store.markFailed()
         Notif.ensure(ctx)
         val other = if (Platform.isWatch) T("Handy") else T("Watch")
@@ -319,5 +340,13 @@ object Tones {
         }
         return ToneList(list)
     }
-    fun publishLocal(ctx: Context) = SyncManager.publishTones(ctx, local(ctx))
+    /** Tonliste nur senden, wenn sie sich geändert hat (spart Funk und Akku bei jedem Start). */
+    fun publishLocal(ctx: Context) {
+        val list = local(ctx)
+        val prefs = ctx.getSharedPreferences("tones_sent", Context.MODE_PRIVATE)
+        val h = list.toString().hashCode()
+        if (prefs.getInt("h", 0) == h) return
+        SyncManager.publishTones(ctx, list)
+        prefs.edit().putInt("h", h).apply()
+    }
 }

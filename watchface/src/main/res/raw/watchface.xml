@@ -1,0 +1,498 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
+  <Metadata key="PREVIEW_TIME" value="10:08:32"/>
+  <UserConfigurations>
+    <ColorConfiguration id="acc" displayName="Akzentfarbe" defaultValue="orange">
+      <ColorOption id="orange" displayName="Orange" colors="#FFFF8C32"/>
+      <ColorOption id="orange_hell" displayName="Orange hell" colors="#FFFFB070"/>
+      <ColorOption id="orange_pastell" displayName="Orange pastell" colors="#FFFFD3AE"/>
+      <ColorOption id="koralle" displayName="Koralle" colors="#FFFF6B5B"/>
+      <ColorOption id="koralle_hell" displayName="Koralle hell" colors="#FFFF978A"/>
+      <ColorOption id="koralle_pastell" displayName="Koralle pastell" colors="#FFFFC6BE"/>
+      <ColorOption id="rot" displayName="Rot" colors="#FFF2453D"/>
+      <ColorOption id="rot_hell" displayName="Rot hell" colors="#FFFF7A72"/>
+      <ColorOption id="rot_pastell" displayName="Rot pastell" colors="#FFFFB3AE"/>
+      <ColorOption id="himbeere" displayName="Himbeere" colors="#FFE0356E"/>
+      <ColorOption id="himbeere_hell" displayName="Himbeere hell" colors="#FFF16A98"/>
+      <ColorOption id="himbeere_pastell" displayName="Himbeere pastell" colors="#FFF9AEC8"/>
+      <ColorOption id="rosa" displayName="Rosa" colors="#FFFF6FA8"/>
+      <ColorOption id="rosa_hell" displayName="Rosa hell" colors="#FFFF9EC6"/>
+      <ColorOption id="rosa_pastell" displayName="Rosa pastell" colors="#FFFFCDE1"/>
+      <ColorOption id="magenta" displayName="Magenta" colors="#FFD45AD8"/>
+      <ColorOption id="magenta_hell" displayName="Magenta hell" colors="#FFE38CE6"/>
+      <ColorOption id="magenta_pastell" displayName="Magenta pastell" colors="#FFF0C2F2"/>
+      <ColorOption id="lila" displayName="Lila" colors="#FFB07CFF"/>
+      <ColorOption id="lila_hell" displayName="Lila hell" colors="#FFC9A3FF"/>
+      <ColorOption id="lila_pastell" displayName="Lila pastell" colors="#FFE2D0FF"/>
+      <ColorOption id="indigo" displayName="Indigo" colors="#FF7A7CFF"/>
+      <ColorOption id="indigo_hell" displayName="Indigo hell" colors="#FFA0A2FF"/>
+      <ColorOption id="indigo_pastell" displayName="Indigo pastell" colors="#FFCACBFF"/>
+      <ColorOption id="blau" displayName="Blau" colors="#FF5C9DFF"/>
+      <ColorOption id="blau_hell" displayName="Blau hell" colors="#FF8DBBFF"/>
+      <ColorOption id="blau_pastell" displayName="Blau pastell" colors="#FFC1DAFF"/>
+      <ColorOption id="himmel" displayName="Himmelblau" colors="#FF3EC3F5"/>
+      <ColorOption id="himmel_hell" displayName="Himmelblau hell" colors="#FF7ED6F8"/>
+      <ColorOption id="himmel_pastell" displayName="Himmelblau pastell" colors="#FFBDE9FB"/>
+      <ColorOption id="tuerkis" displayName="Türkis" colors="#FF2FD3C6"/>
+      <ColorOption id="tuerkis_hell" displayName="Türkis hell" colors="#FF6FE2D8"/>
+      <ColorOption id="tuerkis_pastell" displayName="Türkis pastell" colors="#FFB3F0EA"/>
+      <ColorOption id="mint" displayName="Mint" colors="#FF3DDC97"/>
+      <ColorOption id="mint_hell" displayName="Mint hell" colors="#FF7BE7B8"/>
+      <ColorOption id="mint_pastell" displayName="Mint pastell" colors="#FFBDF3DA"/>
+      <ColorOption id="gruen" displayName="Grün" colors="#FF5CD47A"/>
+      <ColorOption id="gruen_hell" displayName="Grün hell" colors="#FF8EE2A1"/>
+      <ColorOption id="gruen_pastell" displayName="Grün pastell" colors="#FFC6F0CF"/>
+      <ColorOption id="limette" displayName="Limette" colors="#FFA6E34B"/>
+      <ColorOption id="limette_hell" displayName="Limette hell" colors="#FFC3EC82"/>
+      <ColorOption id="limette_pastell" displayName="Limette pastell" colors="#FFE1F6C0"/>
+      <ColorOption id="gelb" displayName="Gelb" colors="#FFFFD23F"/>
+      <ColorOption id="gelb_hell" displayName="Gelb hell" colors="#FFFFE07A"/>
+      <ColorOption id="gelb_pastell" displayName="Gelb pastell" colors="#FFFFF0BC"/>
+      <ColorOption id="bernstein" displayName="Bernstein" colors="#FFFFB020"/>
+      <ColorOption id="bernstein_hell" displayName="Bernstein hell" colors="#FFFFC860"/>
+      <ColorOption id="bernstein_pastell" displayName="Bernstein pastell" colors="#FFFFE3AE"/>
+      <ColorOption id="sand" displayName="Sand" colors="#FFD9B98C"/>
+      <ColorOption id="sand_hell" displayName="Sand hell" colors="#FFE6CFAE"/>
+      <ColorOption id="sand_pastell" displayName="Sand pastell" colors="#FFF2E6D6"/>
+      <ColorOption id="braun" displayName="Braun" colors="#FFB07A52"/>
+      <ColorOption id="braun_hell" displayName="Braun hell" colors="#FFC99C7A"/>
+      <ColorOption id="braun_pastell" displayName="Braun pastell" colors="#FFE3CDBC"/>
+      <ColorOption id="weiss" displayName="Weiß" colors="#FFFFFFFF"/>
+      <ColorOption id="silber" displayName="Silber" colors="#FFB4B6BE"/>
+      <ColorOption id="grau" displayName="Grau" colors="#FF8A8C94"/>
+      <ColorOption id="creme" displayName="Creme" colors="#FFF3EAD8"/>
+    </ColorConfiguration>
+    <ColorConfiguration id="tc" displayName="Farbe der Uhrzeit" defaultValue="ladebild">
+      <ColorOption id="ladebild" displayName="Grau (wie Ladebildschirm)" colors="#FFB6B5BD"/>
+      <ColorOption id="weiss" displayName="Weiß" colors="#FFFFFFFF"/>
+      <ColorOption id="silber" displayName="Silber" colors="#FFB4B6BE"/>
+      <ColorOption id="grau" displayName="Grau" colors="#FF8A8C94"/>
+      <ColorOption id="creme" displayName="Creme" colors="#FFF3EAD8"/>
+      <ColorOption id="orange" displayName="Orange" colors="#FFFF8C32"/>
+      <ColorOption id="orange_hell" displayName="Orange hell" colors="#FFFFB070"/>
+      <ColorOption id="orange_pastell" displayName="Orange pastell" colors="#FFFFD3AE"/>
+      <ColorOption id="koralle" displayName="Koralle" colors="#FFFF6B5B"/>
+      <ColorOption id="koralle_hell" displayName="Koralle hell" colors="#FFFF978A"/>
+      <ColorOption id="koralle_pastell" displayName="Koralle pastell" colors="#FFFFC6BE"/>
+      <ColorOption id="rot" displayName="Rot" colors="#FFF2453D"/>
+      <ColorOption id="rot_hell" displayName="Rot hell" colors="#FFFF7A72"/>
+      <ColorOption id="rot_pastell" displayName="Rot pastell" colors="#FFFFB3AE"/>
+      <ColorOption id="himbeere" displayName="Himbeere" colors="#FFE0356E"/>
+      <ColorOption id="himbeere_hell" displayName="Himbeere hell" colors="#FFF16A98"/>
+      <ColorOption id="himbeere_pastell" displayName="Himbeere pastell" colors="#FFF9AEC8"/>
+      <ColorOption id="rosa" displayName="Rosa" colors="#FFFF6FA8"/>
+      <ColorOption id="rosa_hell" displayName="Rosa hell" colors="#FFFF9EC6"/>
+      <ColorOption id="rosa_pastell" displayName="Rosa pastell" colors="#FFFFCDE1"/>
+      <ColorOption id="magenta" displayName="Magenta" colors="#FFD45AD8"/>
+      <ColorOption id="magenta_hell" displayName="Magenta hell" colors="#FFE38CE6"/>
+      <ColorOption id="magenta_pastell" displayName="Magenta pastell" colors="#FFF0C2F2"/>
+      <ColorOption id="lila" displayName="Lila" colors="#FFB07CFF"/>
+      <ColorOption id="lila_hell" displayName="Lila hell" colors="#FFC9A3FF"/>
+      <ColorOption id="lila_pastell" displayName="Lila pastell" colors="#FFE2D0FF"/>
+      <ColorOption id="indigo" displayName="Indigo" colors="#FF7A7CFF"/>
+      <ColorOption id="indigo_hell" displayName="Indigo hell" colors="#FFA0A2FF"/>
+      <ColorOption id="indigo_pastell" displayName="Indigo pastell" colors="#FFCACBFF"/>
+      <ColorOption id="blau" displayName="Blau" colors="#FF5C9DFF"/>
+      <ColorOption id="blau_hell" displayName="Blau hell" colors="#FF8DBBFF"/>
+      <ColorOption id="blau_pastell" displayName="Blau pastell" colors="#FFC1DAFF"/>
+      <ColorOption id="himmel" displayName="Himmelblau" colors="#FF3EC3F5"/>
+      <ColorOption id="himmel_hell" displayName="Himmelblau hell" colors="#FF7ED6F8"/>
+      <ColorOption id="himmel_pastell" displayName="Himmelblau pastell" colors="#FFBDE9FB"/>
+      <ColorOption id="tuerkis" displayName="Türkis" colors="#FF2FD3C6"/>
+      <ColorOption id="tuerkis_hell" displayName="Türkis hell" colors="#FF6FE2D8"/>
+      <ColorOption id="tuerkis_pastell" displayName="Türkis pastell" colors="#FFB3F0EA"/>
+      <ColorOption id="mint" displayName="Mint" colors="#FF3DDC97"/>
+      <ColorOption id="mint_hell" displayName="Mint hell" colors="#FF7BE7B8"/>
+      <ColorOption id="mint_pastell" displayName="Mint pastell" colors="#FFBDF3DA"/>
+      <ColorOption id="gruen" displayName="Grün" colors="#FF5CD47A"/>
+      <ColorOption id="gruen_hell" displayName="Grün hell" colors="#FF8EE2A1"/>
+      <ColorOption id="gruen_pastell" displayName="Grün pastell" colors="#FFC6F0CF"/>
+      <ColorOption id="limette" displayName="Limette" colors="#FFA6E34B"/>
+      <ColorOption id="limette_hell" displayName="Limette hell" colors="#FFC3EC82"/>
+      <ColorOption id="limette_pastell" displayName="Limette pastell" colors="#FFE1F6C0"/>
+      <ColorOption id="gelb" displayName="Gelb" colors="#FFFFD23F"/>
+      <ColorOption id="gelb_hell" displayName="Gelb hell" colors="#FFFFE07A"/>
+      <ColorOption id="gelb_pastell" displayName="Gelb pastell" colors="#FFFFF0BC"/>
+      <ColorOption id="bernstein" displayName="Bernstein" colors="#FFFFB020"/>
+      <ColorOption id="bernstein_hell" displayName="Bernstein hell" colors="#FFFFC860"/>
+      <ColorOption id="bernstein_pastell" displayName="Bernstein pastell" colors="#FFFFE3AE"/>
+      <ColorOption id="sand" displayName="Sand" colors="#FFD9B98C"/>
+      <ColorOption id="sand_hell" displayName="Sand hell" colors="#FFE6CFAE"/>
+      <ColorOption id="sand_pastell" displayName="Sand pastell" colors="#FFF2E6D6"/>
+      <ColorOption id="braun" displayName="Braun" colors="#FFB07A52"/>
+      <ColorOption id="braun_hell" displayName="Braun hell" colors="#FFC99C7A"/>
+      <ColorOption id="braun_pastell" displayName="Braun pastell" colors="#FFE3CDBC"/>
+    </ColorConfiguration>
+  </UserConfigurations>
+  <Scene backgroundColor="#FF000000">
+    <ComplicationSlot slotId="0" displayName="Bogen oben links" supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE" isCustomizable="TRUE" x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="72" startAngle="-86" endAngle="-6" isRoundEdge="TRUE"/>
+      <Complication type="SHORT_TEXT">
+        <PartImage x="85" y="56" width="26" height="26" tintColor="#FFB6B5BD">
+          <Transform target="x" value="225 + 201 * sin(rad((-50.56) - (-1) * ((5.986 * textLength([COMPLICATION.TEXT])) / 2 + 5.42))) - 13"/>
+          <Transform target="y" value="225 - 201 * cos(rad((-50.56) - (-1) * ((5.986 * textLength([COMPLICATION.TEXT])) / 2 + 5.42))) - 13"/>
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="402" height="402" startAngle="278" endAngle="340" direction="CLOCKWISE" align="CENTER" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <PartImage x="168" y="16" width="26" height="26" tintColor="#FFB6B5BD">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="402" height="402" startAngle="277" endAngle="342" direction="CLOCKWISE" align="END" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225" centerY="225" width="402" height="402" startAngle="-83.00" endAngle="-82.00"><Transform target="endAngle" value="(-18.12 - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))"/><Stroke color="#FF3A3E48" thickness="8" cap="ROUND"/></Arc>
+          <Arc centerX="225" centerY="225" width="402" height="402" startAngle="-10" endAngle="-9"><Transform target="startAngle" value="((-18.12 - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42)) - ((-18.12 - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42)) - -83.00) * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0.02, 1))"/><Transform target="endAngle" value="(-18.12 - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))"/><Stroke color="[CONFIGURATION.acc.0]" thickness="8" cap="ROUND"/></Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <PartImage x="168" y="16" width="26" height="26" tintColor="#FFB6B5BD">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="402" height="402" startAngle="277" endAngle="342" direction="CLOCKWISE" align="END" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225" centerY="225" width="402" height="402" startAngle="-83.00" endAngle="-82.00"><Transform target="endAngle" value="(-18.12 - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))"/><Stroke color="#FF3A3E48" thickness="8" cap="ROUND"/></Arc>
+          <Arc centerX="225" centerY="225" width="402" height="402" startAngle="-10" endAngle="-9"><Transform target="startAngle" value="((-18.12 - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42)) - ((-18.12 - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42)) - -83.00) * clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.02, 1))"/><Transform target="endAngle" value="(-18.12 - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))"/><Stroke color="[CONFIGURATION.acc.0]" thickness="8" cap="ROUND"/></Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartImage x="85" y="56" width="26" height="26" tintColor="#FFB6B5BD">
+          <Transform target="x" value="225 + 201 * sin(rad((-50.56) - (-1) * ((5.986 * textLength([COMPLICATION.TEXT])) / 2 + 5.42))) - 13"/>
+          <Transform target="y" value="225 - 201 * cos(rad((-50.56) - (-1) * ((5.986 * textLength([COMPLICATION.TEXT])) / 2 + 5.42))) - 13"/>
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="402" height="402" startAngle="278" endAngle="340" direction="CLOCKWISE" align="CENTER" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartImage x="64" y="69" width="32" height="32"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="64" y="69" width="32" height="32"><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="1" displayName="Bogen oben rechts" supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE" isCustomizable="TRUE" x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy defaultSystemProvider="SUNRISE_SUNSET" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="72" startAngle="6" endAngle="76" isRoundEdge="TRUE"/>
+      <Complication type="SHORT_TEXT">
+        <PartImage x="325" y="46" width="26" height="26" tintColor="#FFB6B5BD">
+          <Transform target="x" value="225 + 201 * sin(rad((45.56) - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) / 2 + 5.42))) - 13"/>
+          <Transform target="y" value="225 - 201 * cos(rad((45.56) - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) / 2 + 5.42))) - 13"/>
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="402" height="402" startAngle="20" endAngle="72" direction="CLOCKWISE" align="CENTER" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <PartImage x="256" y="16" width="26" height="26" tintColor="#FFB6B5BD">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="402" height="402" startAngle="18" endAngle="73" direction="CLOCKWISE" align="START" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225" centerY="225" width="402" height="402" startAngle="72.00" endAngle="73.00"><Transform target="startAngle" value="(18.12 + (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))"/><Stroke color="#FF3A3E48" thickness="8" cap="ROUND"/></Arc>
+          <Arc centerX="225" centerY="225" width="402" height="402" startAngle="72" endAngle="73"><Transform target="startAngle" value="(18.12 + (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))"/><Transform target="endAngle" value="((18.12 + (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42)) + (73.00 - (18.12 + (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))) * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0.02, 1))"/><Stroke color="[CONFIGURATION.acc.0]" thickness="8" cap="ROUND"/></Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <PartImage x="256" y="16" width="26" height="26" tintColor="#FFB6B5BD">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="402" height="402" startAngle="18" endAngle="73" direction="CLOCKWISE" align="START" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225" centerY="225" width="402" height="402" startAngle="72.00" endAngle="73.00"><Transform target="startAngle" value="(18.12 + (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))"/><Stroke color="#FF3A3E48" thickness="8" cap="ROUND"/></Arc>
+          <Arc centerX="225" centerY="225" width="402" height="402" startAngle="72" endAngle="73"><Transform target="startAngle" value="(18.12 + (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))"/><Transform target="endAngle" value="((18.12 + (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42)) + (73.00 - (18.12 + (1) * ((5.986 * textLength([COMPLICATION.TEXT])) + 3.42))) * clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.02, 1))"/><Stroke color="[CONFIGURATION.acc.0]" thickness="8" cap="ROUND"/></Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartImage x="325" y="46" width="26" height="26" tintColor="#FFB6B5BD">
+          <Transform target="x" value="225 + 201 * sin(rad((45.56) - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) / 2 + 5.42))) - 13"/>
+          <Transform target="y" value="225 - 201 * cos(rad((45.56) - (1) * ((5.986 * textLength([COMPLICATION.TEXT])) / 2 + 5.42))) - 13"/>
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="402" height="402" startAngle="20" endAngle="72" direction="CLOCKWISE" align="CENTER" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartImage x="341" y="57" width="32" height="32"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="341" y="57" width="32" height="32"><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="2" displayName="Bogen unten links" supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE" isCustomizable="TRUE" x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy defaultSystemProvider="UNREAD_NOTIFICATION_COUNT" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="72" startAngle="190" endAngle="268" isRoundEdge="TRUE"/>
+      <Complication type="SHORT_TEXT">
+        <PartImage x="80" y="358" width="26" height="26" tintColor="#FFB6B5BD">
+          <Transform target="x" value="225 + 197 * sin(rad((233.65) - (1) * ((6.108 * textLength([COMPLICATION.TEXT])) / 2 + 5.53))) - 13"/>
+          <Transform target="y" value="225 - 197 * cos(rad((233.65) - (1) * ((6.108 * textLength([COMPLICATION.TEXT])) / 2 + 5.53))) - 13"/>
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="394" height="394" startAngle="264" endAngle="204" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <PartImage x="155" y="401" width="26" height="26" tintColor="#FFB6B5BD">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="394" height="394" startAngle="265" endAngle="202" direction="COUNTER_CLOCKWISE" align="END" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225" centerY="225" width="394" height="394" startAngle="264.00" endAngle="265.00"><Transform target="startAngle" value="(202.31 - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))"/><Stroke color="#FF3A3E48" thickness="8" cap="ROUND"/></Arc>
+          <Arc centerX="225" centerY="225" width="394" height="394" startAngle="193" endAngle="194"><Transform target="startAngle" value="(202.31 - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))"/><Transform target="endAngle" value="((202.31 - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49)) - ((202.31 - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49)) - 265.00) * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0.02, 1))"/><Stroke color="[CONFIGURATION.acc.0]" thickness="8" cap="ROUND"/></Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <PartImage x="155" y="401" width="26" height="26" tintColor="#FFB6B5BD">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="394" height="394" startAngle="265" endAngle="202" direction="COUNTER_CLOCKWISE" align="END" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225" centerY="225" width="394" height="394" startAngle="264.00" endAngle="265.00"><Transform target="startAngle" value="(202.31 - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))"/><Stroke color="#FF3A3E48" thickness="8" cap="ROUND"/></Arc>
+          <Arc centerX="225" centerY="225" width="394" height="394" startAngle="193" endAngle="194"><Transform target="startAngle" value="(202.31 - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))"/><Transform target="endAngle" value="((202.31 - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49)) - ((202.31 - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49)) - 265.00) * clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.02, 1))"/><Stroke color="[CONFIGURATION.acc.0]" thickness="8" cap="ROUND"/></Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartImage x="80" y="358" width="26" height="26" tintColor="#FFB6B5BD">
+          <Transform target="x" value="225 + 197 * sin(rad((233.65) - (1) * ((6.108 * textLength([COMPLICATION.TEXT])) / 2 + 5.53))) - 13"/>
+          <Transform target="y" value="225 - 197 * cos(rad((233.65) - (1) * ((6.108 * textLength([COMPLICATION.TEXT])) / 2 + 5.53))) - 13"/>
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="394" height="394" startAngle="264" endAngle="204" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartImage x="60" y="338" width="32" height="32"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="60" y="338" width="32" height="32"><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="3" displayName="Bogen unten rechts" supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE" isCustomizable="TRUE" x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="72" startAngle="104" endAngle="170" isRoundEdge="TRUE"/>
+      <Complication type="SHORT_TEXT">
+        <PartImage x="328" y="371" width="26" height="26" tintColor="#FFB6B5BD">
+          <Transform target="x" value="225 + 197 * sin(rad((132.35) - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) / 2 + 5.53))) - 13"/>
+          <Transform target="y" value="225 - 197 * cos(rad((132.35) - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) / 2 + 5.53))) - 13"/>
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="394" height="394" startAngle="156" endAngle="108" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <PartImage x="269" y="401" width="26" height="26" tintColor="#FFB6B5BD">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="394" height="394" startAngle="158" endAngle="107" direction="COUNTER_CLOCKWISE" align="START" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225" centerY="225" width="394" height="394" startAngle="107.00" endAngle="108.00"><Transform target="endAngle" value="(157.69 + (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))"/><Stroke color="#FF3A3E48" thickness="8" cap="ROUND"/></Arc>
+          <Arc centerX="225" centerY="225" width="394" height="394" startAngle="107" endAngle="108"><Transform target="startAngle" value="((157.69 + (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49)) + (107.00 - (157.69 + (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))) * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0.02, 1))"/><Transform target="endAngle" value="(157.69 + (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))"/><Stroke color="[CONFIGURATION.acc.0]" thickness="8" cap="ROUND"/></Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <PartImage x="269" y="401" width="26" height="26" tintColor="#FFB6B5BD">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="394" height="394" startAngle="158" endAngle="107" direction="COUNTER_CLOCKWISE" align="START" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225" centerY="225" width="394" height="394" startAngle="107.00" endAngle="108.00"><Transform target="endAngle" value="(157.69 + (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))"/><Stroke color="#FF3A3E48" thickness="8" cap="ROUND"/></Arc>
+          <Arc centerX="225" centerY="225" width="394" height="394" startAngle="107" endAngle="108"><Transform target="startAngle" value="((157.69 + (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49)) + (107.00 - (157.69 + (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))) * clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.02, 1))"/><Transform target="endAngle" value="(157.69 + (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) + 3.49))"/><Stroke color="[CONFIGURATION.acc.0]" thickness="8" cap="ROUND"/></Arc>
+        </PartDraw>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartImage x="328" y="371" width="26" height="26" tintColor="#FFB6B5BD">
+          <Transform target="x" value="225 + 197 * sin(rad((132.35) - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) / 2 + 5.53))) - 13"/>
+          <Transform target="y" value="225 - 197 * cos(rad((132.35) - (-1) * ((6.108 * textLength([COMPLICATION.TEXT])) / 2 + 5.53))) - 13"/>
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <TextCircular centerX="225" centerY="225" width="394" height="394" startAngle="156" endAngle="108" direction="COUNTER_CLOCKWISE" align="CENTER" ellipsis="TRUE">
+            <Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartImage x="343" y="353" width="32" height="32"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="343" y="353" width="32" height="32"><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="4" displayName="Über der Uhrzeit" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE" isCustomizable="TRUE" x="95" y="100" width="260" height="56">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy defaultSystemProvider="DAY_AND_DATE" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingRoundBox x="0" y="0" width="260" height="56" cornerRadius="22"/>
+      <Complication type="SHORT_TEXT">
+        <PartText x="0" y="0" width="260" height="56"><Text align="CENTER" ellipsis="TRUE"><Font family="gs_bold" size="40" color="#FFB6B5BD"><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]"/><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></Text></PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <PartText x="0" y="0" width="260" height="56"><Text align="CENTER" ellipsis="TRUE"><Font family="gs_bold" size="40" color="#FFB6B5BD"><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]"/><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></Text></PartText>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <PartText x="0" y="0" width="260" height="56"><Text align="CENTER" ellipsis="TRUE"><Font family="gs_bold" size="40" color="#FFB6B5BD"><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]"/><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></Text></PartText>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartText x="0" y="0" width="260" height="56"><Text align="CENTER" ellipsis="TRUE"><Font family="gs_bold" size="40" color="#FFB6B5BD"><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]"/><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></Text></PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartImage x="110" y="8" width="40" height="40"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="110" y="8" width="40" height="40"><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="5" displayName="Kachel unter der Uhrzeit" supportedTypes="RANGED_VALUE GOAL_PROGRESS SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE" isCustomizable="TRUE" x="170" y="285" width="110" height="110">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="RANGED_VALUE"/>
+      <BoundingOval x="0" y="0" width="110" height="110"/>
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="110" height="110">
+          <Arc centerX="55.0" centerY="55.0" width="94" height="94" startAngle="215" endAngle="505"><Stroke color="#FF3A3E48" thickness="7" cap="ROUND"/></Arc>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="110" height="110">
+          <Arc centerX="55.0" centerY="55.0" width="94" height="94" startAngle="215" endAngle="216">
+            <Transform target="endAngle" value="215 + 290 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0.005, 1)"/>
+            <Stroke color="[CONFIGURATION.acc.0]" thickness="7" cap="ROUND"/>
+          </Arc>
+        </PartDraw>
+        <PartText x="8" y="29" width="94" height="48"><Text align="CENTER" ellipsis="TRUE"><Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></Text></PartText>
+        <PartImage x="43" y="80" width="24" height="24" tintColor="#FFB6B5BD"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <PartDraw x="0" y="0" width="110" height="110">
+          <Arc centerX="55.0" centerY="55.0" width="94" height="94" startAngle="215" endAngle="505"><Stroke color="#FF3A3E48" thickness="7" cap="ROUND"/></Arc>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="110" height="110">
+          <Arc centerX="55.0" centerY="55.0" width="94" height="94" startAngle="215" endAngle="216">
+            <Transform target="endAngle" value="215 + 290 * clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.005, 1)"/>
+            <Stroke color="[CONFIGURATION.acc.0]" thickness="7" cap="ROUND"/>
+          </Arc>
+        </PartDraw>
+        <PartText x="8" y="29" width="94" height="48"><Text align="CENTER" ellipsis="TRUE"><Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></Text></PartText>
+        <PartImage x="43" y="80" width="24" height="24" tintColor="#FFB6B5BD"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="110" height="110">
+          <Arc centerX="55.0" centerY="55.0" width="94" height="94" startAngle="215" endAngle="505"><Stroke color="#FF3A3E48" thickness="7" cap="ROUND"/></Arc>
+        </PartDraw>
+        <PartText x="8" y="29" width="94" height="48"><Text align="CENTER" ellipsis="TRUE"><Font family="gs_bold" size="34" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></Text></PartText>
+        <PartImage x="43" y="80" width="24" height="24" tintColor="#FFB6B5BD"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartDraw x="0" y="0" width="110" height="110">
+          <Arc centerX="55.0" centerY="55.0" width="94" height="94" startAngle="215" endAngle="505"><Stroke color="#FF3A3E48" thickness="7" cap="ROUND"/></Arc>
+        </PartDraw>
+        <PartText x="8" y="29" width="94" height="48"><Text align="CENTER" ellipsis="TRUE"><Font family="gs_bold" size="22" color="#FFB6B5BD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></Text></PartText>
+        <PartImage x="43" y="80" width="24" height="24" tintColor="#FFB6B5BD"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="110" height="110">
+          <Arc centerX="55.0" centerY="55.0" width="94" height="94" startAngle="215" endAngle="505"><Stroke color="#FF3A3E48" thickness="7" cap="ROUND"/></Arc>
+        </PartDraw>
+        <PartImage x="35" y="35" width="40" height="40"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartDraw x="0" y="0" width="110" height="110">
+          <Arc centerX="55.0" centerY="55.0" width="94" height="94" startAngle="215" endAngle="505"><Stroke color="#FF3A3E48" thickness="7" cap="ROUND"/></Arc>
+        </PartDraw>
+        <PartImage x="35" y="35" width="40" height="40"><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <Group name="zeit" x="0" y="108" width="450" height="220" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DigitalClock x="8" y="0" width="185" height="220">
+        <TimeText x="0" y="0" width="185" height="220" format="hh" hourFormat="SYNC_TO_DEVICE" align="END"><Font family="gs_time" size="124" color="[CONFIGURATION.tc.0]"/></TimeText>
+      </DigitalClock>
+      <PartText x="193" y="0" width="40" height="206"><Transform target="alpha" value="clamp(110 + 145 * (clamp(1 - abs((([SECOND] % 2) * 1000 + [MILLISECOND]) - 180) / 180, 0, 1) + 0.7 * clamp(1 - abs((([SECOND] % 2) * 1000 + [MILLISECOND]) - 620) / 220, 0, 1)), 0, 255)"/><Text align="CENTER"><Font family="gs_time" size="124" color="[CONFIGURATION.acc.0]">:</Font></Text></PartText>
+      <DigitalClock x="233" y="0" width="185" height="220">
+        <TimeText x="0" y="0" width="185" height="220" format="mm" align="START"><Font family="gs_time" size="124" color="[CONFIGURATION.tc.0]"/></TimeText>
+      </DigitalClock>
+    </Group>
+    <Group name="zeit_standby" x="0" y="108" width="450" height="220" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="255"/>
+      <DigitalClock x="8" y="0" width="185" height="220">
+        <TimeText x="0" y="0" width="185" height="220" format="hh" hourFormat="SYNC_TO_DEVICE" align="END"><Font family="gs_time" size="124" color="#FF9A9A9A"/></TimeText>
+      </DigitalClock>
+      <PartText x="193" y="0" width="40" height="206"><Text align="CENTER"><Font family="gs_time" size="124" color="[CONFIGURATION.acc.0]">:</Font></Text></PartText>
+      <DigitalClock x="233" y="0" width="185" height="220">
+        <TimeText x="0" y="0" width="185" height="220" format="mm" align="START"><Font family="gs_time" size="124" color="#FF9A9A9A"/></TimeText>
+      </DigitalClock>
+    </Group>
+    <Group name="tipp_stunden" x="18" y="166" width="170" height="100">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <Launch target="com.lutor.horologium/com.lutor.horologium.wear.SpeakTimeActivity"/>
+      <PartDraw x="0" y="0" width="170" height="100"><Rectangle x="0" y="0" width="170" height="100"><Fill color="#00000000"/></Rectangle></PartDraw>
+    </Group>
+    <Group name="tipp_minuten" x="238" y="166" width="140" height="100">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <Launch target="com.lutor.horologium/com.lutor.horologium.wear.SpeakGagActivity"/>
+      <PartDraw x="0" y="0" width="170" height="100"><Rectangle x="0" y="0" width="170" height="100"><Fill color="#00000000"/></Rectangle></PartDraw>
+    </Group>
+    <Group name="sekunden" x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <DigitalClock x="386" y="186" width="60" height="64">
+        <TimeText x="0" y="0" width="60" height="64" format="ss" align="CENTER"><Font family="gs_time" size="46" color="[CONFIGURATION.tc.0]"/></TimeText>
+      </DigitalClock>
+    </Group>
+  </Scene>
+</WatchFace>

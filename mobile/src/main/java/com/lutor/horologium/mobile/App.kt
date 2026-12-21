@@ -27,7 +27,7 @@ class HoroApp : Application() {
         SleepManager.scheduleReminder(this)
         SyncManager.push(this)
         // Kartendaten schon im Hintergrund laden, damit die Weltzeit sofort flüssig erscheint.
-        Thread({ runCatching { WorldData.cities(this); WorldData.land(this); WorldData.borders(this) } }, "horo-preload")
+        Thread({ runCatching { WorldData.cities(this); WorldData.land(this); WorldData.borders(this); WorldData.places(this) } }, "horo-preload")
             .apply { priority = Thread.MIN_PRIORITY }.start()
     }
 

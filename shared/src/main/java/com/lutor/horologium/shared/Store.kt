@@ -39,6 +39,43 @@ class Store private constructor(ctx: Context) {
         pendingAlarmIds = prefs.getStringSet("pendingIds", emptySet()) ?: emptySet(),
     ))
     private val _watchTones = MutableStateFlow(load("watchTones") { ToneList() })
+    private val _ui = MutableStateFlow(load("ui") { UiState() })
+    private val _nights = MutableStateFlow(load("nights") { emptyList<Night>() })
+    val ui: StateFlow<UiState> = _ui.asStateFlow()
+    /** Aufgezeichnete Nächte (Zeit im Bett), neueste zuletzt. */
+    val nights: StateFlow<List<Night>> = _nights.asStateFlow()
+
+    fun setAccent(key: String, argb: Long) {
+        val n = UiState(argb, key, System.currentTimeMillis())
+        _ui.value = n; save("ui", n); SyncManager.push(app)
+    }
+
+    /** Bettzeit beginnt (Bettmodus der Watch an). Eine schon laufende Bettzeit bleibt bestehen. */
+    fun bedStart(at: Long = System.currentTimeMillis()) {
+        if (prefs.getLong("bedStart", 0L) > 0L) return
+        prefs.edit().putLong("bedStart", at).apply()
+    }
+
+    /** Nächte aus Health Connect übernehmen (gleiche Nacht = Einschlafen innerhalb von 5 Min. – vorhandene wird ersetzt). */
+    fun importNights(list: List<Night>) {
+        if (list.isEmpty()) return
+        val keep = _nights.value.filter { l -> list.none { sameNight(it, l) } }
+        val merged = (keep + list).sortedBy { it.up }.takeLast(60)
+        if (merged == _nights.value) return
+        _nights.value = merged; save("nights", merged)
+    }
+
+    /** Läuft gerade eine Bettzeit? */
+    fun inBed() = prefs.getLong("bedStart", 0L) > 0L
+
+    /** Wecker endgültig aus: Nacht abschließen, wenn eine Bettzeit läuft (max. 16 Std.). */
+    fun bedEnd(at: Long = System.currentTimeMillis()) {
+        val b = prefs.getLong("bedStart", 0L); if (b <= 0L) return
+        prefs.edit().remove("bedStart").apply()
+        if (at - b !in 20 * 60_000L..16 * 3_600_000L) return
+        val list = (_nights.value + Night(b, at)).takeLast(60)
+        _nights.value = list; save("nights", list)
+    }
 
     val alarmsAll: StateFlow<List<Alarm>> = _alarms.asStateFlow()
     val sleep: StateFlow<SleepState> = _sleep.asStateFlow()
@@ -77,6 +114,16 @@ class Store private constructor(ctx: Context) {
     fun setEnabled(id: String, enabled: Boolean) {
         val cur = alarm(id) ?: return
         upsert(cur.copy(enabled = enabled))
+    }
+
+    /** Ändert alle (nicht gelöschten) Wecker auf einmal und synchronisiert einmal. */
+    fun updateAll(f: (Alarm) -> Alarm) {
+        val now = System.currentTimeMillis()
+        val list = _alarms.value.map { if (it.deleted) it else f(it).copy(updatedAt = now) }
+        _alarms.value = list; save("alarms", list)
+        markPending(list.map { it.id }.toSet())
+        Scheduler.rescheduleAll(app)
+        SyncManager.push(app)
     }
 
     /** Ton/Vibration der Watch für alle Wecker setzen (Watch-Einstellungsseite). */
@@ -135,7 +182,7 @@ class Store private constructor(ctx: Context) {
 
     // ---------- Sync ----------
 
-    fun snapshot(sender: String) = SyncState(_alarms.value, _sleep.value, _cities.value, System.currentTimeMillis(), sender)
+    fun snapshot(sender: String) = SyncState(_alarms.value, _sleep.value, _cities.value, _ui.value, emptyList(), System.currentTimeMillis(), sender)   // Schlafnächte bleiben auf dem Handy
 
     /** Gegenstelle hat Daten geschickt: pro Wecker gewinnt die neuere Änderung. */
     fun merge(remote: SyncState): Boolean {
@@ -152,6 +199,8 @@ class Store private constructor(ctx: Context) {
         if (remote.cities.updatedAt > _cities.value.updatedAt) {
             _cities.value = remote.cities; save("cities", remote.cities); changed = true
         }
+        if (remote.ui.updatedAt > _ui.value.updatedAt) { _ui.value = remote.ui; save("ui", remote.ui) }
+        // Schlafnächte werden nicht mehr zwischen Uhr und Handy abgeglichen (kommen am Handy aus Health Connect)
         if (changed) { Scheduler.rescheduleAll(app); SleepManager.scheduleReminder(app) }
         return changed
     }
@@ -161,8 +210,11 @@ class Store private constructor(ctx: Context) {
         val r = remote.alarms.associateBy { it.id }
         return _alarms.value.any { l -> (r[l.id]?.updatedAt ?: -1) < l.updatedAt } ||
             _sleep.value.updatedAt > remote.sleep.updatedAt ||
-            _cities.value.updatedAt > remote.cities.updatedAt
+            _cities.value.updatedAt > remote.cities.updatedAt ||
+            _ui.value.updatedAt > remote.ui.updatedAt
     }
+
+    private fun sameNight(a: Night, b: Night) = kotlin.math.abs(a.bed - b.bed) < 5 * 60_000L
 
     fun markPending(ids: Set<String>) {
         val s = _sync.value

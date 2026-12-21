@@ -97,6 +97,7 @@ data class RingState(val id: String, val kind: String, val title: String, val ti
  */
 class RingService : Service() {
     private var player: MediaPlayer? = null
+    private var loopPlayer: MediaPlayer? = null
     private var screenWake: PowerManager.WakeLock? = null
     private var vibrator: Vibrator? = null
     private val h = Handler(Looper.getMainLooper())
@@ -109,6 +110,7 @@ class RingService : Service() {
         val action = intent?.action
         if (action == ACT_DISMISS || action == ACT_SNOOZE) {
             val id = current.value?.id
+            android.util.Log.i("HoroBett", "Klingeln beendet: $action, id=$id, art=${current.value?.kind}")
             if (id != null) handleStop(this, id, current.value!!.kind, action == ACT_SNOOZE, fromRemote = intent.getBooleanExtra("remote", false))
             stopSelfClean(); return START_NOT_STICKY
         }
@@ -124,25 +126,34 @@ class RingService : Service() {
         var vib = Vib.STARK
         var volume = 100
         var withSound = true
+        var heart = false
         if (kind == Scheduler.KIND_TIMER) {
             state = RingState(id, kind, T("Timer"), "0:00", store.getString("timerLabel") ?: T("Timer abgelaufen"))
-            toneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val tt = store.getString("timerTone")
+            if (tt == "none") withSound = false
+            toneUri = resolveTone(this, tt ?: OwnTone.HEART) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            heart = (tt ?: OwnTone.HEART) == OwnTone.HEART
             ascending = false
         } else {
             val a = store.alarm(id) ?: run { stopSelfClean(); return START_NOT_STICKY }
             state = RingState(id, kind, a.name.ifBlank { T("Wecker") }, a.timeText, Scheduler.daysText(a.days))
             if (Platform.isWatch) {
                 withSound = a.watchRing
-                ascending = a.watchAscending
-                vib = a.watchVibration
-                toneUri = resolveTone(this, a.watchTone)
+                vib = a.vibration
+                ascending = vib == Vib.ANSTEIGEND
+                val wt = if (a.watchSameAsPhone && OwnTone.isOwn(a.phoneTone)) a.phoneTone else a.watchTone
+                heart = wt == OwnTone.HEART
+                toneUri = resolveTone(this, wt)
             } else {
-                ascending = a.ascending; vib = a.vibration; volume = a.volume
+                vib = a.vibration; volume = a.volume
+                ascending = vib == Vib.ANSTEIGEND
+                heart = a.phoneTone == OwnTone.HEART
                 toneUri = resolveTone(this, a.phoneTone)
             }
             if (toneUri == null) toneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
         }
+        startedAt = System.currentTimeMillis()
         current.value = state
         startForegroundWithUi(state)
         wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "horologium:ring").apply { acquire(10 * 60_000L) }
@@ -152,8 +163,12 @@ class RingService : Service() {
             getSystemService(PowerManager::class.java).newWakeLock(
                 PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "horologium:screen").apply { acquire(60_000L) }
         }.getOrNull()
-        if (withSound) startSound(toneUri, ascending, volume)
-        startVibration(vib, ascending)
+        if (withSound) { if (heart) startHeart(volume, timer = kind == Scheduler.KIND_TIMER) else startSound(toneUri, ascending, volume) }
+        if (Platform.isWatch) {
+            // Watch: Herzschlag „ba-dum“. Timer nur kurz (Ton und Vibration ca. 8 s), Wecker bis zu 1 Minute.
+            startHeartbeat(vib, timer = kind == Scheduler.KIND_TIMER)
+            if (kind == Scheduler.KIND_TIMER) h.postDelayed({ runCatching { player?.stop() }; runCatching { loopPlayer?.stop() } }, 8_000L)
+        } else startVibration(vib, ascending)
         // Nach 10 Minuten automatisch schlummern bzw. beenden
         h.postDelayed({ if (current.value?.id == id) { handleStop(this, id, kind, snooze = kind != Scheduler.KIND_TIMER, fromRemote = false); stopSelfClean() } }, 10 * 60_000L)
         return START_NOT_STICKY
@@ -233,6 +248,22 @@ class RingService : Service() {
         }
     }
 
+    /** Eigener Ton „Herzschlag“: 1 Minute Aufbau, danach eine Schleife in voller Stärke. Timer: nur die ersten Sekunden. */
+    private fun startHeart(volumePct: Int, timer: Boolean) {
+        val target = (volumePct.coerceIn(10, 100)) / 100f
+        fun mp(res: Int, loop: Boolean) = MediaPlayer().apply {
+            setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            val afd = resources.openRawResourceFd(res); setDataSource(afd.fileDescriptor, afd.startOffset, afd.length); afd.close()
+            isLooping = loop; prepare(); setVolume(target, target)
+        }
+        runCatching {
+            val intro = mp(R.raw.herzschlag_intro, false)
+            if (!timer) { val loop = mp(R.raw.herzschlag_loop, true); intro.setNextMediaPlayer(loop); loopPlayer = loop }
+            intro.start(); player = intro
+            intro.setOnCompletionListener { if (loopPlayer != null) player = loopPlayer }
+        }.onFailure { startSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), false, volumePct) }
+    }
+
     private fun startVibration(strength: Int, ascending: Boolean) {
         vibrator = if (Build.VERSION.SDK_INT >= 31) getSystemService(VibratorManager::class.java).defaultVibrator
         else @Suppress("DEPRECATION") getSystemService(Vibrator::class.java)
@@ -252,10 +283,37 @@ class RingService : Service() {
         if (ascending) for (i in 1..3) h.postDelayed({ step = i; vibrator?.cancel(); play() }, i * 10_000L)
     }
 
+    /** Herzschlag-Vibration der Watch: kräftiger und schwächerer Stoß pro Sekunde, wird stärker. */
+    private fun startHeartbeat(strength: Int, timer: Boolean) {
+        vibrator = if (Build.VERSION.SDK_INT >= 31) getSystemService(VibratorManager::class.java).defaultVibrator
+        else @Suppress("DEPRECATION") getSystemService(Vibrator::class.java)
+        val maxAmp = when (strength) { Vib.SANFT -> 110; Vib.MITTEL -> 190; else -> 255 }
+        fun play(level: Float, repeat: Boolean) {
+            val a1 = (maxAmp * level).toInt().coerceIn(40, 255); val a2 = (a1 * 0.55f).toInt().coerceAtLeast(30)
+            val beats = if (repeat) 1 else 5
+            val t = LongArray(beats * 4 + 1); val am = IntArray(beats * 4 + 1)
+            for (b in 0 until beats) { val o = b * 4 + 1; t[o] = 70; am[o] = a1; t[o + 1] = 120; t[o + 2] = 50; am[o + 2] = a2; t[o + 3] = 760 }
+            runCatching {
+                val effect = if (vibrator?.hasAmplitudeControl() == true) VibrationEffect.createWaveform(t, am, if (repeat) 1 else -1)
+                    else VibrationEffect.createWaveform(t, if (repeat) 1 else -1)
+                alarmVibrate(vibrator, effect)
+            }
+        }
+        if (timer) { play(1f, repeat = false); return }
+        // Wecker: bei „Ansteigend“ sanft beginnen und über 30 s stärker, sonst gleich in der gewählten Stärke.
+        // Nach 1 Minute ist Schluss mit Vibrieren.
+        if (strength == Vib.ANSTEIGEND) {
+            play(0.35f, true)
+            for (i in 1..3) h.postDelayed({ vibrator?.cancel(); play(0.35f + 0.65f * i / 3f, true) }, i * 10_000L)
+        } else play(1f, true)
+        h.postDelayed({ runCatching { vibrator?.cancel() } }, 60_000L)
+    }
+
     private fun stopSelfClean() {
         runCatching { screenWake?.release() }; screenWake = null
         h.removeCallbacksAndMessages(null)
         runCatching { player?.stop(); player?.release() }; player = null
+        runCatching { loopPlayer?.stop(); loopPlayer?.release() }; loopPlayer = null
         runCatching { vibrator?.cancel() }
         runCatching { wake?.release() }
         current.value = null
@@ -271,6 +329,12 @@ class RingService : Service() {
         const val ACT_SNOOZE = "com.lutor.horologium.action.SNOOZE"
         val current = MutableStateFlow<RingState?>(null)
         val ringing: StateFlow<RingState?> get() = current
+        /** Beginn des aktuellen Klingelns (für „Insgesamt“ beim Timer). */
+        @Volatile var startedAt = 0L
+        /** Auf der Watch gewählte Schlummerzeit (5–30 Min.); gilt nur für das nächste Schlummern. */
+        @Volatile var snoozeMinutes: Int? = null
+        /** Wird aufgerufen, wenn ein Wecker endgültig ausgeschaltet wurde (nicht beim Schlummern). */
+        var onAlarmOff: ((Context) -> Unit)? = null
         /** Nach dem Ausschalten: T("Im Bett verbracht")-Info für die Oberfläche. */
 
         fun dismiss(ctx: Context) = ctx.startService(Intent(ctx, RingService::class.java).setAction(ACT_DISMISS))
@@ -286,9 +350,13 @@ class RingService : Service() {
             }
             val a = store.alarm(id) ?: return
             if (snooze) {
-                Scheduler.snooze(ctx, a)
+                val m = snoozeMinutes; snoozeMinutes = null
+                Scheduler.snooze(ctx, if (m != null) a.copy(snoozeMinutes = m) else a)
             } else {
                 if (a.isOnce) store.upsert(a.copy(enabled = false))
+                if (!Platform.isWatch) store.bedEnd()
+                android.util.Log.i("HoroBett", "Wecker aus – Bettmodus-Haken gesetzt: ${onAlarmOff != null}")
+                runCatching { onAlarmOff?.invoke(ctx) }.onFailure { android.util.Log.w("HoroBett", "Haken-Fehler: $it") }   // Watch: Bettmodus mit ausschalten (Test)
             }
             if (!fromRemote) SyncManager.sendDismiss(ctx, id, snooze)
         }
@@ -298,6 +366,7 @@ class RingService : Service() {
 /** "custom:<datei>" = vom Handy übertragene Datei im Watch-Speicher. */
 fun resolveTone(ctx: Context, s: String?): Uri? = when {
     s.isNullOrBlank() -> null
+    s == OwnTone.HEART -> Uri.parse("android.resource://" + ctx.packageName + "/" + R.raw.herzschlag_intro)
     s.startsWith("custom:") -> Uri.fromFile(java.io.File(java.io.File(ctx.filesDir, "tones"), s.removePrefix("custom:")))
     else -> Uri.parse(s)
 }

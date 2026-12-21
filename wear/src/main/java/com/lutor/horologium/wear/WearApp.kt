@@ -26,6 +26,8 @@ import com.lutor.horologium.shared.TimerLogic
 import com.lutor.horologium.shared.Tones
 import com.lutor.horologium.shared.R as SR
 
+import kotlinx.coroutines.launch
+
 class WearApp : Application() {
     override fun onCreate() {
         super.onCreate()
@@ -37,10 +39,15 @@ class WearApp : Application() {
         TimerLogic.restore(this)
         com.lutor.horologium.shared.StopwatchLogic.load(this)
         WearOngoing.start(this)
+        com.lutor.horologium.shared.RingService.onAlarmOff = { WearBedtime.turnOff(it) }
         Scheduler.rescheduleAll(this)
         // Tonliste der Uhr abseits des Hauptthreads einlesen (RingtoneManager ist langsam).
         Thread({ runCatching { Tones.publishLocal(this) } }, "horo-tones").apply { priority = Thread.MIN_PRIORITY }.start()
         SyncManager.push(this)
+        // Zifferblatt-Feld „Nächster Wecker“ aktuell halten
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            Store.get(this@WearApp).alarmsAll.collect { refreshNextAlarmComplication(this@WearApp) }
+        }
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -68,7 +75,7 @@ object W {
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private fun mr(w: Int) = Font(SR.font.redhat_display, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val AppFont = FontFamily(mr(500), mr(600), mr(700), mr(800))
+val AppFont = FontFamily(mr(200), mr(300), mr(400), mr(500), mr(600), mr(700), mr(800))
 
 private val BlueScheme = ColorScheme(
     primary = W.accent, onPrimary = W.onAccent,

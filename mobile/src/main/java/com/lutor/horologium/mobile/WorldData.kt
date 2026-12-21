@@ -34,7 +34,17 @@ data class City(
     val country: String get() = if (k.isNotEmpty()) java.util.Locale("", k).getDisplayCountry(java.util.Locale.getDefault()) else c
 }
 
+/** Ort aus GeoNames (ab 15.000 Einwohnern) – nur für die Beschriftung „wo ich bin“. */
+data class Place(val name: String, val x: Double, val y: Double)
+
 object WorldData {
+    @Volatile private var places: List<Place>? = null
+    fun places(ctx: Context): List<Place> = places ?: synchronized(this) {
+        places ?: java.util.zip.GZIPInputStream(ctx.resources.openRawResource(R.raw.world_places)).bufferedReader().useLines { lines ->
+            lines.mapNotNull { l -> val f = l.split('\t'); if (f.size < 3) null else Place(f[0], f[1].toDouble(), f[2].toDouble()) }.toList()
+        }.also { places = it }
+    }
+
     @Volatile private var cities: List<City>? = null
     @Volatile private var land: Path? = null
     @Volatile private var borders: Path? = null

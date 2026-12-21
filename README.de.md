@@ -83,6 +83,13 @@ In den Befehlen ersetzt du **`DEINE-IP-ADRESSE`** und **`PORT`** durch die Angab
    adb -s DEINE-IP-ADRESSE:PORT shell appops set com.lutor.horologium SYSTEM_ALERT_WINDOW allow
    ```
 
+### Zifferblatt (optional)
+Eigenes Zifferblatt-Paket im Watch Face Format – große Uhrzeit, Datum, je zwei Bögen oben und unten mit Fortschrittsbalken, runde Kachel unter der Uhrzeit und Sekunden im Takt. Installieren wie die Uhr-App (Uhr ist schon verbunden, siehe oben):
+```
+adb -s DEINE-IP-ADRESSE:PORT install -r DEIN-ORDNER/Horologium-Zifferblatt.apk
+```
+Danach auf der Uhr: das aktuelle Zifferblatt lange drücken, zu **Horologium** wischen (oder *Zifferblatt hinzufügen* → Horologium) und antippen. Über **Bearbeiten** stellst du Akzentfarbe, Farbe der Uhrzeit und die Anzeigen in den Bögen und der Kachel ein (z. B. Puls, Schritte, Akku, Sonnenauf-/-untergang).
+
 ### Version prüfen
 ```
 adb -d shell dumpsys package com.lutor.horologium | grep versionCode
